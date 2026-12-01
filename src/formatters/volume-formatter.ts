@@ -16,11 +16,13 @@ export class VolumeFormatter extends FormatterBase implements IPriceFormatter {
 			vol = -vol;
 		}
 
+		const roundingHalfStep = 0.5 * Math.pow(10, -this._precision);
+
 		if (vol < 995) {
 			return sign + this._formatNumber(vol);
-		} else if (vol < 999995) {
+		} else if (vol < 1e6 - 1e3 * roundingHalfStep) {
 			return sign + this._formatNumber(vol / 1000) + 'K';
-		} else if (vol < 999999995) {
+		} else if (vol < 1e9 - 1e6 * roundingHalfStep) {
 			vol = 1000 * Math.round(vol / 1000);
 			return sign + this._formatNumber(vol / 1000000) + 'M';
 		} else {
