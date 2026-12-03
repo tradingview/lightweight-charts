@@ -15,6 +15,7 @@ import {
 	type CatalogueEntry,
 	type Plugin,
 } from '@site/src/pages/plugins/_data';
+import Admonition from '@theme/Admonition';
 import Heading from '@theme/Heading';
 import Layout from '@theme/Layout';
 import MDXA from '@theme/MDXComponents/A';
@@ -262,11 +263,73 @@ function markdownComponents(headingIds: Map<string, string>): Components {
 		ul: withoutNode(MDXUl),
 		li: withoutNode(MDXLi),
 		img: withoutNode(MDXImg),
+		blockquote: MarkdownBlockquote,
 		h2: heading('h2'),
 		h3: heading('h3'),
 		h4: heading('h4'),
 	};
 	return components;
+}
+
+// GitHub alert type → Docusaurus admonition type.
+const ALERT_TYPES: Record<string, string> = {
+	NOTE: 'info',
+	TIP: 'tip',
+	IMPORTANT: 'info',
+	WARNING: 'warning',
+	CAUTION: 'danger',
+};
+
+const ALERT_MARKER = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\n?/;
+
+interface MarkdownNode {
+	type: string;
+	value?: string;
+	children?: MarkdownNode[];
+	data?: { hProperties?: Record<string, unknown> };
+}
+
+const ALERT_CLASS_PREFIX = 'markdown-alert-';
+
+/**
+ * Remark plugin: turns GitHub alerts (`> [!NOTE]`) into blockquotes tagged
+ * with a `markdown-alert-<type>` class, which `MarkdownBlockquote` renders as
+ * an admonition.
+ */
+function remarkGithubAlerts(): (tree: MarkdownNode) => void {
+	const visit = (node: MarkdownNode): void => {
+		node.children?.forEach(visit);
+		if (node.type !== 'blockquote') {
+			return;
+		}
+		const paragraph = node.children?.[0];
+		const text = paragraph?.type === 'paragraph' ? paragraph.children?.[0] : undefined;
+		const match = text?.type === 'text' ? ALERT_MARKER.exec(text.value ?? '') : null;
+		if (!paragraph || !text || !match) {
+			return;
+		}
+		text.value = (text.value ?? '').slice(match[0].length);
+		if (text.value === '') {
+			paragraph.children?.shift();
+		}
+		if (paragraph.children?.length === 0) {
+			node.children?.shift();
+		}
+		node.data = { ...node.data, hProperties: { className: [`${ALERT_CLASS_PREFIX}${ALERT_TYPES[match[1]]}`] } };
+	};
+	return visit;
+}
+
+// `node` is destructured only to keep it out of `rest`.
+function MarkdownBlockquote({ node, children, className, ...rest }: {
+	node?: unknown;
+	children?: React.ReactNode;
+	className?: string;
+}): React.JSX.Element {
+	const alert = className?.startsWith(ALERT_CLASS_PREFIX) ? className.slice(ALERT_CLASS_PREFIX.length) : null;
+	return alert
+		? <Admonition type={alert}>{children}</Admonition>
+		: <blockquote className={className} {...rest}>{children}</blockquote>;
 }
 
 /** The README body, or one section of it, rendered as the docs render Markdown. */
@@ -279,7 +342,7 @@ function Readme({
 }): React.JSX.Element {
 	return (
 		<div className={`markdown ${styles.readme}`}>
-			<ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+			<ReactMarkdown remarkPlugins={[remarkGfm, remarkGithubAlerts]} components={components}>
 				{children}
 			</ReactMarkdown>
 		</div>
