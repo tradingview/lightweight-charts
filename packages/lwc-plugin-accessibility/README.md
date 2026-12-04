@@ -3,8 +3,10 @@
 A drop-in accessibility layer for a Lightweight Charts™ chart. The plugin is
 built on
 [pane primitives](https://tradingview.github.io/lightweight-charts/docs/plugins/pane-primitives)
-and helps your application meet
-[WCAG 2.1 Level AA](https://www.w3.org/TR/WCAG21/).
+and handles the chart's share of several
+[WCAG 2.1](https://www.w3.org/TR/WCAG21/) Level A and AA success criteria. It
+does not make a page conformant on its own: [WCAG coverage](#wcag-coverage)
+lists which criteria it covers and what is left to you.
 
 Canvas-based charts are opaque to assistive technology. This plugin packages
 the techniques from the
@@ -196,6 +198,58 @@ addAccessibilityPlugin(chart, {
     },
 });
 ```
+
+## WCAG coverage
+
+WCAG conformance applies to a whole page, not to a component. The tables below
+map what the plugin does to the WCAG 2.1 Level A and AA success criteria that
+apply to a chart. They are not a conformance claim or an audit result. WCAG 2.2
+criteria are not covered here.
+
+> [!NOTE]
+> Before you ship, test your page with real assistive technology, such as VoiceOver and NVDA.
+
+### Covered
+
+The plugin handles these criteria for the chart. Keep the defaults, or check
+the note in the last column.
+
+| Success criterion | What the plugin does | What you are responsible for |
+| --- | --- | --- |
+| [2.1.1 Keyboard](https://www.w3.org/WAI/WCAG21/Understanding/keyboard) (A) | Every data point of every series is reachable with the keyboard. Zoom, the summary, and the table also have keys. See [Keyboard map](#keyboard-map). | Make your own controls keyboard-operable, for example toolbars, drawing tools, and actions that other plugins attach to clicks or hover. |
+| [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG21/Understanding/no-keyboard-trap) (A) | `Tab` and `Shift+Tab` move focus out of the chart. `Esc` closes the open panel and returns focus to the pane. | Do not bind `Tab` through `keyBindings`. |
+| [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG21/Understanding/character-key-shortcuts) (A) | Single-character keys (`T`, `H`, `+`, `-`) work only while a pane has focus. You can remap or remove them with `keyBindings`. | — |
+| [2.4.3 Focus Order](https://www.w3.org/WAI/WCAG21/Understanding/focus-order) (A) | One tab stop per pane, in pane order. Removes the chart's own focusable elements, such as the attribution link, from the tab order. | Place the chart in a logical position in your page's focus order. |
+| [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG21/Understanding/focus-visible) (AA) | Outlines the focused pane and draws a ring on the active point. | Keep `showFocusIndicator` on, and do not override the outline with your own CSS. |
+| [3.1.2 Language of Parts](https://www.w3.org/WAI/WCAG21/Understanding/language-of-parts) (AA) | Sets `lang` on the regions it announces through. The default is the chart's `localization.locale`. | Set `lang` on the page ([3.1.1](https://www.w3.org/WAI/WCAG21/Understanding/language-of-page)). If you translate `messages`, pass the matching `lang`. |
+| [3.2.1 On Focus](https://www.w3.org/WAI/WCAG21/Understanding/on-focus) (A) | Focusing a pane does not change the context. `announceOnFocus` is off by default. | — |
+| [4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG21/Understanding/name-role-value) (A) | Each pane is a focusable element with `role="application"`, `aria-label`, `aria-roledescription`, and `aria-describedby`. | — |
+| [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages) (AA) | Announces navigation through an assertive live region in each pane. Announces data updates through one polite live region shared by the whole chart. | — |
+
+### Partly covered
+
+The plugin handles part of each criterion, and you handle the rest.
+
+| Success criterion | What the plugin does | What you are responsible for |
+| --- | --- | --- |
+| [1.1.1 Non-text Content](https://www.w3.org/WAI/WCAG21/Understanding/non-text-content) (A) | Hides the canvases from assistive technology. Gives each pane an accessible name and description. Speaks a summary of the active series (`Enter` / `Space`) and shows the data as a table (`T`). | Pass a `chartTitle` that says what the chart shows. The default, *"Interactive financial chart"*, does not. Give custom series a `valueAccessor`. Describe what the plugin does not read: drawings and other primitives, and markers you do not pass through `markers`. |
+| [1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships) (A) | The `T` table is a real `<table>` with a caption and column and row headers. | The table holds one series and up to `tableMaxRows` rows (200 by default), scoped by `dataScope`. If users need the full data set, provide it another way, for example as a download. |
+| [1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum) (AA) | The plugin's own text (the shortcuts hint and panel, and the table) is white on a near-black surface. | The chart's text (axis labels, legends, tooltips) comes from your theme. See [Readability](https://tradingview.github.io/lightweight-charts/tutorials/a11y/readability). |
+| [1.4.4 Resize Text](https://www.w3.org/WAI/WCAG21/Understanding/resize-text) (AA) | The plugin's own text is sized in `rem` and scales with the browser font size. | Text drawn on the canvas is sized by `layout.fontSize` and does not scale with the browser. Scale it yourself. |
+| [1.4.11 Non-text Contrast](https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast) (AA) | Draws the focus outline and focus ring in `focusIndicatorColor` (`#2962FF` by default) with a light halo. With `highContrast`, they get thicker and gain a black-and-white halo. | Check that `focusIndicatorColor` has a 3:1 contrast ratio against your chart background. Series lines, candles, the grid, and scales are styled by your theme. Use `onHighContrastChange` to switch them to a high-contrast theme. |
+| [1.4.13 Content on Hover or Focus](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus) (AA) | The *"Press H"* hint (`showShortcuts`) appears while the pane has focus. It stays visible while the pane has focus and does not intercept the pointer. | Users cannot dismiss the hint without moving focus. If it covers data, keep `showShortcuts` off. Tooltips and legends that you build are your responsibility. |
+| [2.4.6 Headings and Labels](https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels) (AA) | Labels each pane with `chartTitle` and each series with its `title`, or with *"Series N"* if it has none. | Give each series a `title`, or pass `seriesLabel`. For multi-pane charts, pass a `chartTitle` resolver so each pane has a distinct name. |
+
+### Not covered
+
+The plugin does not address these criteria. They are your responsibility.
+
+| Success criterion | What the plugin does | What you are responsible for |
+| --- | --- | --- |
+| [1.4.1 Use of Color](https://www.w3.org/WAI/WCAG21/Understanding/use-of-color) (A) | Announces series by their labels, so screen-reader users do not rely on color. | Make series distinguishable without color, for example with line styles, markers, or a text legend. |
+| [1.4.10 Reflow](https://www.w3.org/WAI/WCAG21/Understanding/reflow) (AA) | — | Size the chart to its container, for example with the `autoSize` chart option, and lay out the page so it reflows. |
+| [2.2.2 Pause, Stop, Hide](https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide) (A) | Controls only its own announcements of data updates: `dataUpdates` sets which panes speak and how often. Set its `mode` to `'none'` to stop them. | If the chart updates in real time, give users a way to pause the updates. |
+| [2.5.1 Pointer Gestures](https://www.w3.org/WAI/WCAG21/Understanding/pointer-gestures) (A) | Adds keyboard zoom, but does not change pointer interactions. | Pinch-to-zoom is a multipoint gesture. Provide a single-pointer alternative, for example zoom buttons. |
 
 ## Options
 
