@@ -5,6 +5,15 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- With `lineType: LineType.Curved`, the curve leaves the pane with the slope
+  that the bars beyond the edge of the pane give it. It used to take the slope
+  of the last drawn segment, as if the line ended there, so the shape at the
+  edges changed while scrolling.
+
 ## 1.0.1 - 2026-11-13
 
 ### Changed
