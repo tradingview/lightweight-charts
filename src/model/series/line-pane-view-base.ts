@@ -1,5 +1,3 @@
-import { undefinedIfNull } from '../../helpers/strict-type-checks';
-
 import { IPaneRenderer } from '../../renderers/ipane-renderer';
 
 import { BarPrice } from '../bar';
@@ -10,7 +8,7 @@ import { PlotRowValueIndex } from '../plot-data';
 import { PricedValue, PriceScale } from '../price-scale';
 import { ISeriesBarColorer } from '../series-bar-colorer';
 import { SeriesPlotRow } from '../series-data';
-import { TimedValue, TimePointIndex } from '../time-data';
+import { SeriesItemsIndexesRange, TimedValue, TimePointIndex } from '../time-data';
 import { ITimeScale } from '../time-scale';
 import { SeriesPaneViewBase } from './series-pane-view-base';
 
@@ -24,8 +22,9 @@ export abstract class LinePaneViewBase<
 	}
 
 	protected _convertToCoordinates(priceScale: PriceScale, timeScale: ITimeScale, firstValue: number): void {
-		timeScale.indexesToCoordinates(this._items, undefinedIfNull(this._itemsVisibleRange));
-		priceScale.pointsArrayToCoordinates(this._items, firstValue, undefinedIfNull(this._itemsVisibleRange));
+		const range = this._coordinatesRange();
+		timeScale.indexesToCoordinates(this._items, range);
+		priceScale.pointsArrayToCoordinates(this._items, firstValue, range);
 	}
 
 	protected abstract _createRawItem(time: TimePointIndex, price: BarPrice, colorer: ISeriesBarColorer<TSeriesType>): ItemType;
@@ -62,5 +61,25 @@ export abstract class LinePaneViewBase<
 
 			return this._createRawItem(row.index, value, colorer);
 		});
+	}
+
+	/**
+	 * The items that need coordinates: the visible range plus one more item on each side.
+	 * The visible range already includes the item just beyond each edge, so the line runs to the
+	 * edges of the pane. A curved line also reads the neighbours of each segment's end points to
+	 * compute its control points (see `getControlPoints`), which for the first and the last segment
+	 * are one item further out. Without coordinates those neighbours are NaN (or stale from an
+	 * earlier paint) and the edge segments are dropped or drawn with the wrong slope.
+	 */
+	private _coordinatesRange(): SeriesItemsIndexesRange | undefined {
+		const visibleRange = this._itemsVisibleRange;
+		if (visibleRange === null) {
+			return undefined;
+		}
+
+		return {
+			from: Math.max(0, visibleRange.from - 1),
+			to: Math.min(this._items.length, visibleRange.to + 1),
+		};
 	}
 }
