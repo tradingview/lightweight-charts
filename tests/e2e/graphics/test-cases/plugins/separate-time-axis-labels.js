@@ -12,7 +12,7 @@ function runTestCase(container) {
 	});
 
 	const left = label(0, 'First', '#BB3355');
-	const middle = label(40, 'Second', '#3344BB');
+	const middle = label(100, 'Second', '#3344BB');
 	const right = label(180, 'Separate', '#338855');
 	first.attachPrimitive({ timeAxisViews: () => [left, right] });
 	second.attachPrimitive({ timeAxisViews: () => [middle] });
