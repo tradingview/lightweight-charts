@@ -143,3 +143,7 @@ You can use the [`attributionLogo`](https://tradingview.github.io/lightweight-ch
 [bundle-size-link]: https://bundlephobia.com/result?p=lightweight-charts
 [pkg-pr-new-img]: https://pkg.pr.new/badge/tradingview/lightweight-charts
 [pkg-pr-new-link]: https://pkg.pr.new/~/tradingview/lightweight-charts
+
+## Related MCP resources
+
+- [SEC EDGAR Filings 10-K and 8-K MCP](https://mcpstamp.com/free-servers/sec-edgar-filings-10k-8k-mcp/) gives financial app developers zero-key access to SEC company filings, 8-K events, and XBRL financial facts via MCP.
