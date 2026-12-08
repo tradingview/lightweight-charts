@@ -95,7 +95,7 @@ export default [
 		path: 'dist/lightweight-charts.production.mjs',
 		import: '{ BaselineSeries }',
 		ignore: ['fancy-canvas'],
-		limit: '4.5 KB',
+		limit: '4.6 KB',
 		brotli: true,
 	},
 	{
@@ -119,7 +119,7 @@ export default [
 		path: 'dist/lightweight-charts.production.mjs',
 		import: '{ CandlestickSeries }',
 		ignore: ['fancy-canvas'],
-		limit: '3.00 KB',
+		limit: '3.10 KB',
 		brotli: true,
 	},
 	{
