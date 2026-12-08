@@ -1,54 +1,28 @@
 # Stacked area series
 
-A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series) that stacks several values per
-time point into cumulative
-bands. Each value is drawn as an area on top of the previous one, with a line
-along its upper edge. The top edge of the stack shows the total.
+A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series)
+that stacks several values per time point into cumulative bands. Each value is
+an area on top of the previous one, with a line along its upper edge. The top
+edge of the stack shows the total.
 
-Use it to show composition over time, when the parts and the whole matter at
-the same time. Typical examples: portfolio allocation, revenue by segment,
-traffic by source, or volume by venue.
+Use it to show composition over time, when both the parts and the whole
+matter. Examples are portfolio allocation, revenue by segment, traffic by
+source or volume by venue.
 
 ## Installation
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-stacked-area-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createStackedAreaSeries } from '@tradingview/lwc-plugin-stacked-area-series';
-
-const chart = createChart(document.getElementById('container'), {
-    rightPriceScale: { scaleMargins: { top: 0.05, bottom: 0.05 } },
-});
-const series = createStackedAreaSeries(chart, {
-    colors: [
-        { line: '#2962FF', area: 'rgba(41, 98, 255, 0.2)' },
-        { line: '#F23645', area: 'rgba(242, 54, 69, 0.2)' },
-        { line: '#FF9800', area: 'rgba(255, 152, 0, 0.2)' },
-    ],
-    lineWidth: 2,
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -61,37 +35,7 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-import { createChart } from 'lightweight-charts';
-import { createStackedAreaSeries } from '@tradingview/lwc-plugin-stacked-area-series';
-
-const chart = createChart(document.getElementById('container'), {
-    rightPriceScale: { scaleMargins: { top: 0.05, bottom: 0.05 } },
-});
-const series = createStackedAreaSeries(chart, {
-    colors: [
-        { line: '#2962FF', area: 'rgba(41, 98, 255, 0.2)' },
-        { line: '#F23645', area: 'rgba(242, 54, 69, 0.2)' },
-        { line: '#FF9800', area: 'rgba(255, 152, 0, 0.2)' },
-    ],
-    lineWidth: 2,
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-</script>
-```
-
 ## Usage
-
-Add the series with `createStackedAreaSeries`, then set data with a `values` array per
-point. The array order is the stacking order: `values[0]` is the bottom band.
 
 ```js
 import { createChart } from 'lightweight-charts';
@@ -116,17 +60,25 @@ series.setData([
 ]);
 ```
 
-Each data point is `{ time, values: number[] }`. Points do not have to carry
-the same number of values: a point with fewer values is padded with zeroes, so
-its missing bands collapse onto the one below them. Points with an empty or
-missing `values` array are treated as whitespace. The series' price line and
-last-value label follow the stack total.
+Each data point is `{ time, values: number[] }`:
 
-Values are stacked from `base` (`0` by default): a positive value continues
-away from the base, a negative one comes back towards it and past it, so each
-band is a single ribbon between two lines and never folds over itself.
+- The array order is the stacking order. `values[0]` is the bottom band.
+- Points can have different numbers of values. A shorter point is padded with
+  zeros, so its missing bands collapse onto the band below.
+- A point with an empty or missing `values` array is whitespace; see
+  [Gaps in the data](#gaps-in-the-data).
 
-A point may override the colors of its own bands:
+Values are stacked from `base`, `0` by default. A positive value continues
+away from the base. A negative value comes back toward the base and past it.
+So each band is a single ribbon between two lines and never folds over itself.
+
+The price line and the last value label follow the stack total. To change
+options at runtime, call `series.applyOptions({ ... })`.
+
+### Per-point colors
+
+A point can override the colors of its own bands. The override applies to the
+piece of the band that starts at that point.
 
 ```js
 series.setData([
@@ -139,30 +91,61 @@ series.setData([
 ]);
 ```
 
-An override applies to the piece of the band which starts at that point.
+The point's `colors` is a `StackedAreaPointColor[]`: `line`, `area` and
+`areaBottom` for each band at this point. Anything missing falls back to the
+series color.
 
-Options can be changed at runtime with `series.applyOptions({ ... })`.
+### Gaps in the data
+
+A point with an empty or missing `values` array is whitespace. `gapHandling`
+decides what the bands do there. With `'break'`, the default, they stop at the
+gap and start again after it. With `'bridge'`, they are drawn straight across
+it.
+
+Gaps work only with `createStackedAreaSeries`. It keeps whitespace passed
+through `setData` and `update`, including historical corrections, and
+timestamps of other series do not break the area. The low-level
+`StackedAreaSeries` view is still exported, but without the helper's gap check
+it draws continuously, because the chart does not pass whitespace to custom
+renderers.
+
+Under time scale conflation, the area is drawn from buckets of several bars.
+A whitespace run narrower than one bucket cannot be shown at that bar spacing.
+It is absorbed into the bucket rather than breaking the area at every bar.
+Zoom in past the conflation threshold to see the gap again.
+
+### Creating the series
+
+Use `createStackedAreaSeries` rather than the `StackedAreaSeries` class, so
+that autoscaling follows `percent` and `base` and gaps are kept.
+
+Autoscaling by `percent` and `base` needs the current options at the moment
+the library asks for the plot values. Only `createStackedAreaSeries` can
+provide them. A bare `new StackedAreaSeries()` added with
+`chart.addCustomSeries` autoscales from the raw `values`, measured from zero.
+For `percent` or a nonzero `base`, it needs its own `autoscaleInfoProvider`.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`priceLineVisible`, `lastValueVisible`, `priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `priceLineVisible`, `lastValueVisible`, `priceFormat` and
+`autoscaleInfoProvider`.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `colors` | `StackedAreaColor[]` | five preset pairs (blue, red, orange, purple, teal); in each pair the area is the line color at 20% opacity | Appearance of each band, in stacking order. If there are more values than entries, the entries repeat. An empty array falls back to this default. |
-| `lineWidth` | `LineWidth` | `2` | Width of the band lines, in CSS pixels (`1`–`4`). |
+| `colors` | `StackedAreaColor[]` | five preset pairs (blue, red, orange, purple, teal) | Appearance of each band, in stacking order. Repeats if there are more values than entries. An empty array falls back to the default. In the default pairs, the area is the line color at 20% opacity. |
+| `lineWidth` | `LineWidth` | `2` | Width of the band lines, in CSS pixels, `1` to `4`. |
 | `lineStyle` | `LineStyle` | `LineStyle.Solid` | Style of the band lines. |
 | `lineVisible` | `boolean` | `true` | Whether the band lines are drawn. |
 | `areaVisible` | `boolean` | `true` | Whether the bands are filled. |
 | `base` | `number` | `0` | Price the bands are stacked from. |
-| `lineType` | `'simple' \| 'step' \| 'curved'` | `'simple'` | How the points of a band are joined: straight lines, a value held until the next point, or a smooth curve. |
-| `gapHandling` | `'break' \| 'bridge'` | `'break'` | Whether the bands stop at a whitespace gap and start again after it, or are drawn straight across it. |
-| `percent` | `boolean` | `false` | Scale every point so that its bands total 100 in absolute terms, giving a 100% stacked chart. |
+| `lineType` | `'simple' \| 'step' \| 'curved'` | `'simple'` | How the points of a band are joined: straight lines, a step that holds a value until the next point, or a smooth curve. |
+| `gapHandling` | `'break' \| 'bridge'` | `'break'` | What the bands do at a whitespace gap. See [Gaps in the data](#gaps-in-the-data). |
+| `percent` | `boolean` | `false` | Whether to scale each point's bands to a total of 100 in absolute terms, for a 100% stacked chart. |
 
-Each entry of `colors` is a `StackedAreaColor`, which may also override the
-series-wide line options for that band:
+Each `colors` entry is a `StackedAreaColor`. It can also override the
+series-wide line options for its band:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -174,42 +157,17 @@ series-wide line options for that band:
 | `lineVisible` | `boolean` (optional) | Whether this band's line is drawn. |
 | `areaVisible` | `boolean` (optional) | Whether this band is filled. |
 
-Per-point overrides, on the data item:
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `colors` | `StackedAreaPointColor[]` | `line`, `area` and `areaBottom` for each band at this point. Anything missing falls back to the series color. |
-
 ## Notes
 
-- The price scale autoscales over the whole run of the stack, not just its
-  total, so a point containing negative values stays fully in view. The
-  outermost line sits exactly on the edge of the range; add a small
-  `scaleMargins` on the price scale (as in the example above) if you want
-  breathing room around it.
-- Autoscaling follows `percent` and `base`, so a 100% stack scales to
-  `base`…`base + 100` and not to the raw totals, and changing either option
-  rescales the series. This needs the current options at the moment the library
-  asks for the plot values, which only `createStackedAreaSeries` can provide: a
-  bare `new StackedAreaSeries()` added with `chart.addCustomSeries` autoscales
-  from the raw `values` measured from zero, and needs an
-  `autoscaleInfoProvider` of its own for `percent` or a non-zero `base`.
-- The factory retains explicit whitespace, and `gapHandling` decides whether
-  to break or bridge it. Timestamps from other series do not create gaps.
-- On `lightweight-charts` 5.2 and later the series reports the hovered band
-  through `hitTest` (the `objectId` is the index of the band) and dims the
-  other bands while one is hovered, and from 5.1 conflated points are merged
-  by summing each band. Older versions simply never call those hooks.
-
-### Explicit whitespace
-
-Use `createStackedAreaSeries` to retain whitespace passed through `setData` and
-`update`, including historical corrections. Other series' timestamps do not
-break the area. The low-level `StackedAreaSeries` view remains available, but
-without the factory's gap predicate it draws continuously: the host does not
-provide whitespace to custom renderers.
-
-Under time-scale conflation the area is drawn from buckets of several bars, and
-a whitespace run narrower than one bucket cannot be resolved at that bar
-spacing: it is absorbed into the bucket rather than breaking the area at every
-bar. Zooming in past the conflation threshold shows the gap again.
+- **Autoscale.** The price scale covers the whole run of the stack, not only
+  its total, so a point with negative values stays fully in view. The
+  outermost line sits exactly on the edge of the range. For some space around
+  it, add small `scaleMargins` to the price scale, as in the example above.
+- **Percent and base.** Autoscaling follows `percent` and `base`. A 100% stack
+  scales from `base` to `base + 100`, not to the raw totals. Changing either
+  option rescales the series.
+- **Hit testing** (`lightweight-charts` 5.2 and later). The series reports the
+  hovered band through `hitTest`. The `objectId` is the index of the band.
+  While a band is hovered, the other bands are dimmed.
+- **Conflation** (5.1 and later). Conflated points are merged by summing each
+  band. Older versions call neither `hitTest` nor `conflationReducer`.

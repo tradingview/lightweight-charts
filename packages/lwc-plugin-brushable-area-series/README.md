@@ -1,51 +1,33 @@
 # Brushable area series
 
-An area series that can style parts of the data differently. You set a base
-style for the whole series and any number of *brush ranges*. A brush range is
-a span of data points with its own line and fill colors.
+An area [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series)
+that can style parts of the data differently. You set a base style for the
+whole series and any number of *brush ranges*. A brush range is a span of data
+points with its own line and fill colors.
 
-The series itself only draws the styles. Attach the optional
-`BrushableAreaInteraction` primitive, or add your own pointer handling, to turn
-it into a brush selection: the user drags across the chart, the brush range for
-the selected span is set, and the rest of the series keeps the base style.
-Give `outsideStyle` a semi-transparent style to get the classic effect where
-the selection stays vivid and the rest looks faded.
+The series only draws the styles. To let the user select a range by dragging,
+attach the optional `BrushableAreaInteraction` primitive or add your own
+pointer handling. Give `outsideStyle` a semi-transparent style to keep the
+selection vivid and fade the rest.
 
 Use it for range selection on a sparkline or an overview chart. It also fits
-highlighting a period, such as a trading session, an event window, or a
-backtest sample, and comparing segments of one series visually.
+highlighting a period, such as a trading session, an event window or a
+backtest sample, and comparing segments of one series.
 
 ## Installation
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-brushable-area-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createBrushableAreaSeries } from '@tradingview/lwc-plugin-brushable-area-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createBrushableAreaSeries(chart, {
-    lineColor: 'rgb(41, 98, 255)',
-    topColor: 'rgba(41, 98, 255, 0.4)',
-    bottomColor: 'rgba(41, 98, 255, 0)',
-    priceLineVisible: false,
-});
-series.setData(data); // [{ time, value }, ...]
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -58,28 +40,7 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-import { createChart } from 'lightweight-charts';
-import { createBrushableAreaSeries } from '@tradingview/lwc-plugin-brushable-area-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createBrushableAreaSeries(chart, {
-    lineColor: 'rgb(41, 98, 255)',
-    topColor: 'rgba(41, 98, 255, 0.4)',
-    bottomColor: 'rgba(41, 98, 255, 0)',
-    priceLineVisible: false,
-});
-series.setData(data); // [{ time, value }, ...]
-</script>
-```
-
 ## Usage
-
-Add the [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series) with `createBrushableAreaSeries`, set single-value data, then set
-`brushRanges` whenever the selection changes:
 
 ```js
 import { createChart } from 'lightweight-charts';
@@ -94,7 +55,7 @@ const series = createBrushableAreaSeries(chart, {
 });
 series.setData(data); // [{ time, value }, ...]
 
-// Highlight points 40–80 in green and fade everything else.
+// Highlight points 40 to 80 in green and fade everything else.
 series.applyOptions({
     brushRanges: [
         {
@@ -117,25 +78,24 @@ series.applyOptions({
 series.applyOptions({ brushRanges: [] });
 ```
 
-A range's `style` and `outsideStyle` are both partial: every property left out
-falls back to the base style set on the series.
+Each data point is `{ time, value }`. A point without a `value` is
+whitespace; see [Gaps in the data](#gaps-in-the-data).
 
-Ranges are expressed in **logical indices** of the time scale (the position on
-the chart's own index, shared by every series), not in time and not in the
-series' own array positions. To turn a pointer position into a logical index,
-use `chart.timeScale().coordinateToLogical(x)`, where `x` is the pointer's
+A range's `style` and `outsideStyle` are both partial. Any property you leave
+out falls back to the base style of the series.
+
+Ranges are in **logical indices** of the time scale. This is the chart's own
+index, shared by every series. It is not a time and not a position in the
+series' own array. To turn a pointer position into a logical index, call
+`chart.timeScale().coordinateToLogical(x)`, where `x` is the pointer's
 horizontal position within the plot area.
-
-Each data point is `{ time, value }`. Points without a `value` are treated as
-whitespace, and the line breaks at the gap rather than bridging it.
 
 ### Brush selection
 
 `BrushableAreaInteraction` is an optional
-[series primitive](https://tradingview.github.io/lightweight-charts/docs/plugins/series-primitives)
-that turns a mouse drag, a one-finger drag or a two-finger gesture into a brush
-range, so the pointer handling does not have to be written again in every
-application:
+[series primitive](https://tradingview.github.io/lightweight-charts/docs/plugins/series-primitives).
+It turns a mouse drag, a one-finger drag or a two-finger gesture into a brush
+range, so you do not have to write the pointer handling yourself:
 
 ```js
 import {
@@ -158,73 +118,83 @@ brush.activeRange().subscribe(range => {
 
 | Interaction option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `style` | `Partial<style>` | green | Style applied to the brushed range. |
-| `outsideStyle` | `Partial<style>` | faded blue | Style applied outside the brushed range. |
-| `applyToSeries` | `boolean` | `true` | Set the series' `brushRanges` as the user drags. Turn it off to only receive `activeRange` events. |
-| `minimumRangeWidth` | `number` | `1` | Smallest drag, in logical indices, that counts as a range. |
+| `style` | `Partial<style>` | green | Style of the brushed range. |
+| `outsideStyle` | `Partial<style>` | faded blue | Style outside the brushed range. |
+| `applyToSeries` | `boolean` | `true` | Set the series' `brushRanges` as the user drags. Set to `false` to only receive `activeRange` events. |
+| `minimumRangeWidth` | `number` | `1` | Smallest drag that counts as a range, in logical indices. |
 
-The defaults are exported as `defaultInteractionOptions`. The range reported by
-`activeRange()` carries `from` / `to` as logical indices and `fromTime` /
-`toTime` as the times of the data points at those indices (`null` where the
-series has no point there). `brush.clear()` removes the selection, and
-`brush.range()` returns the current one.
+The defaults are exported as `defaultInteractionOptions`.
 
-The chart's own drag gesture competes with brushing, so a chart using this
-primitive normally sets `handleScroll: false` and `handleScale: false`.
+The range from `activeRange()` has `from` and `to` as logical indices.
+`fromTime` and `toTime` are the times of the data points at those indices, or
+`null` where the series has no point. `brush.clear()` removes the selection,
+and `brush.range()` returns the current one.
+
+The chart's own drag gesture competes with brushing. A chart using this
+primitive usually sets `handleScroll: false` and `handleScale: false`.
+
+### Gaps in the data
+
+A point without a `value` is whitespace, and the line breaks at the gap
+instead of bridging it. Points whose value is outside the current price scale
+also break the line. They are never drawn to an invalid coordinate.
+
+Gaps work only with `createBrushableAreaSeries`. It keeps whitespace passed
+through `setData` and `update`, including historical corrections, and
+timestamps of other series do not break the area. The low-level
+`BrushableAreaSeries` view is still exported, but without the helper's gap
+check it draws continuously, because the chart does not pass whitespace to
+custom renderers.
+
+Under time scale conflation, the area is drawn from buckets of several bars.
+A whitespace run narrower than one bucket cannot be shown at that bar spacing.
+It is absorbed into the bucket rather than breaking the area at every bar.
+Zoom in past the conflation threshold to see the gap again.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`priceLineVisible`, `lastValueVisible`, `priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `priceLineVisible`, `lastValueVisible`, `priceFormat` and
+`autoscaleInfoProvider`.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `lineColor` | `string` | `'rgb(40,98,255)'` | Base line color, used outside brush ranges. |
-| `topColor` | `string` | `'rgba(40,98,255, 0.4)'` | Base fill color at the line (top of the gradient). |
-| `bottomColor` | `string` | `'rgba(40,98,255, 0)'` | Base fill color at the base price (bottom of the gradient). |
+| `lineColor` | `string` | `'rgb(40,98,255)'` | Base line color. |
+| `topColor` | `string` | `'rgba(40,98,255, 0.4)'` | Base fill color at the line, the top of the gradient. |
+| `bottomColor` | `string` | `'rgba(40,98,255, 0)'` | Base fill color at `basePrice`, the bottom of the gradient. |
 | `lineWidth` | `1 \| 2 \| 3 \| 4` | `2` | Base line width, in CSS pixels. |
 | `lineStyle` | `LineStyle` | `LineStyle.Solid` | Base dash pattern of the line. |
-| `lineVisible` | `boolean` | `true` | Draw the line itself. Set it to `false` for the fill only. |
-| `lineType` | `LineType` | `LineType.Simple` | Shape of the line between two points: straight, stepped or curved. The fill follows the same shape. |
-| `relativeGradient` | `boolean` | `false` | Anchor the far end of the fill gradient to the outermost point in view rather than to the edge of the pane, as `AreaSeries` does. |
-| `invertFilledArea` | `boolean` | `false` | Fill the area above the line, up to the top of the pane, instead of down to `basePrice`. |
+| `lineVisible` | `boolean` | `true` | Draw the line. Set to `false` for the fill only. |
+| `lineType` | `LineType` | `LineType.Simple` | Line shape between points: straight, stepped or curved. The fill follows it. |
+| `relativeGradient` | `boolean` | `false` | Anchor the far end of the gradient to the outermost point in view, not the pane edge. |
+| `invertFilledArea` | `boolean` | `false` | Fill above the line, up to the top of the pane, instead of down to `basePrice`. |
 | `basePrice` | `number` | `0` | Price the area is filled down to. |
-| `brushRanges` | `{ range: { from: number; to: number }; style: Partial<style> }[]` | `[]` | Ranges of logical indices rendered in their own style. `from` is inclusive, `to` is exclusive. Set an empty array to clear. |
-| `outsideStyle` | `Partial<style>` | — | Style of the points outside every brush range. Used only while at least one range is set. |
+| `brushRanges` | `{ range: { from: number; to: number }; style: Partial<style> }[]` | `[]` | Logical index ranges drawn in their own style. `from` is inclusive, `to` is exclusive. |
+| `outsideStyle` | `Partial<style>` | none | Style of points outside every brush range. Used only while a range is set. |
 
-`style` is `{ lineColor, topColor, bottomColor, lineWidth, lineStyle }` — the
-same five properties as the base style, and each one optional.
+`style` is `{ lineColor, topColor, bottomColor, lineWidth, lineStyle }`. These
+are the same five properties as the base style, each one optional. The base
+style applies outside brush ranges. To clear the ranges, set `brushRanges` to
+an empty array. `relativeGradient` matches the `AreaSeries` option of the same
+name.
 
 ## Notes
 
-- A point inside a brush range is drawn with that range's style; if ranges
-  overlap, the **last** matching range wins, so a new selection covers the ones
-  it is dragged over.
-- Each drawn segment takes the style of its right-hand point, and consecutive
-  points sharing a style are drawn as one path, so no seam shows inside a run.
-- The fill is a vertical gradient from `bottomColor` at `basePrice` to
-  `topColor` at the edge of the pane the fill extends towards (or at the
-  outermost point in view with `relativeGradient`). When `basePrice` falls
-  outside the visible price range, the fill reaches the edge of the pane.
-- The line and the fill are drawn one bar past each edge of the visible range,
-  so they leave the pane rather than stopping at the last visible point while
-  the chart is panned.
-- Points whose value falls outside the current price scale, and gaps in the
-  data, break the line rather than being drawn to an invalid coordinate.
-- The examples disable chart scrolling and scaling (`handleScroll`,
-  `handleScale`) so that dragging brushes instead of panning; decide which
-  gesture your chart should own.
-
-### Explicit whitespace
-
-Use `createBrushableAreaSeries` to retain whitespace passed through `setData` and
-`update`, including historical corrections. Other series' timestamps do not
-break the area. The low-level `BrushableAreaSeries` view remains available, but
-without the factory's gap predicate it draws continuously: the host does not
-provide whitespace to custom renderers.
-
-Under time-scale conflation the area is drawn from buckets of several bars, and
-a whitespace run narrower than one bucket cannot be resolved at that bar
-spacing: it is absorbed into the bucket rather than breaking the area at every
-bar. Zooming in past the conflation threshold shows the gap again.
+- **Overlapping ranges.** A point inside a brush range is drawn in that
+  range's style. If ranges overlap, the **last** matching range wins, so a new
+  selection covers the ones it is dragged over.
+- **Segments.** Each drawn segment takes the style of its right-hand point.
+  Consecutive points with the same style are drawn as one path, so no visible
+  joint shows inside a run.
+- **Gradient.** The fill is a vertical gradient from `bottomColor` at
+  `basePrice` to `topColor` at the pane edge the fill extends towards. With
+  `relativeGradient`, `topColor` is at the outermost point in view instead.
+  When `basePrice` is outside the visible price range, the fill reaches the
+  edge of the pane.
+- **Edges.** The line and the fill are drawn one bar past each edge of the
+  visible range. So while the chart is panned, they leave the pane instead of
+  stopping at the last visible point.
+- **Gestures.** The examples turn off chart scrolling and scaling
+  (`handleScroll`, `handleScale`) so that dragging brushes instead of panning.
+  Decide which gesture your chart should own.

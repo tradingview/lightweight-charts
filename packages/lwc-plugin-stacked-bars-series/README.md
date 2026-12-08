@@ -1,47 +1,28 @@
 # Stacked bars series
 
-A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series) that stacks several values per
-time point into one column.
-Each value is a segment drawn on top of the previous one. The column height
-shows the total, and the segments show its composition.
+A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series)
+that stacks several values per time point into one column. Each value is a
+segment on top of the previous one. The column height shows the total, and the
+segments show its composition.
 
 Use it to show composition over time in discrete periods, when a bar reads
-better than an area. Typical examples: volume by venue, revenue by product
-line, or trades by side.
+better than an area. Examples are volume by venue, revenue by product line or
+trades by side.
 
 ## Installation
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-stacked-bars-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createStackedBarsSeries } from '@tradingview/lwc-plugin-stacked-bars-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createStackedBarsSeries(chart, {
-    colors: ['#2962FF', '#F23645', '#FF9800'],
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -54,31 +35,7 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-import { createChart } from 'lightweight-charts';
-import { createStackedBarsSeries } from '@tradingview/lwc-plugin-stacked-bars-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createStackedBarsSeries(chart, {
-    colors: ['#2962FF', '#F23645', '#FF9800'],
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-</script>
-```
-
 ## Usage
-
-Add the series with `addCustomSeries`, then set data with a `values` array per
-point. The array order is the stacking order: `values[0]` is the bottom
-segment.
 
 ```js
 import { createChart } from 'lightweight-charts';
@@ -98,16 +55,25 @@ series.setData([
 ]);
 ```
 
-Each data point is `{ time, values: number[] }`. Points with an empty or
-missing `values` array are treated as whitespace. The series' price line and
-last-value label follow the column total.
+Each data point is
+`{ time, values: number[], colors?: (string | undefined)[] }`:
 
-Values are stacked from `base` (`0` by default): a positive value continues
-away from the base, a negative one comes back towards it and past it, so a
-mixed point stays contiguous and never overlaps. Values which are not finite
-are skipped without shifting the segments above them.
+- The array order is the stacking order. `values[0]` is the bottom segment.
+- A value that is not finite is skipped. The segments above it do not shift.
+- A point with an empty or missing `values` array is whitespace.
 
-A point may override the series colors for its own segments:
+Values are stacked from `base`, `0` by default. A positive value continues
+away from the base. A negative value comes back toward the base and past it.
+So a point with mixed signs stays contiguous and its segments never overlap.
+
+The price line and the last value label follow the column total. To change
+options at runtime, call `series.applyOptions({ ... })`.
+
+### Per-point colors
+
+A point's `colors` field overrides the `colors` series option for this
+point's segments only. A missing or `undefined` entry falls back to the series
+color for that segment.
 
 ```js
 series.setData([
@@ -116,65 +82,62 @@ series.setData([
 ]);
 ```
 
-Options can be changed at runtime with `series.applyOptions({ ... })`.
+### Creating the series
 
-## Creating a series
+`createStackedBarsSeries(chart, options?, paneIndex?)` returns the standard
+series API, typed with the plugin's data and options. Prefer it to
+`chart.addCustomSeries(new StackedBarsSeries(), options)`.
 
-Use `createStackedBarsSeries(chart, options?, paneIndex?)`. It returns the
-normal series API, with the plugin's data and options types preserved. The helper
-makes scaling options available before the first `setData` and rebuilds plot
-values automatically when those options change through `series.applyOptions`.
-This keeps autoscaling, last-value labels and crosshair values consistent. The
-helper retains a shallow copy of the input data, including whitespace, and
-re-ingests it only when a scaling option changes. Streaming updates remain
-incremental.
+`createStackedBarsSeries` passes the options that affect scaling (`base`,
+`percent` and `stackOrder`) to the series before the first `setData`. When you
+change them through `series.applyOptions`, the helper rebuilds the plot
+values. This keeps autoscaling, last value labels and crosshair values
+consistent. For this, the helper keeps a shallow copy of the data, whitespace
+included, and sets it again only when a scaling option changes. Streaming
+updates stay incremental.
 
-The low-level `StackedBarsSeries` pane view remains available for integrations
-that supply their own options getter to its constructor. Passing scaling options
-only to `chart.addCustomSeries(new StackedBarsSeries(), options)` cannot make
-them available before data ingestion on LWC 5.0; use the creation helper instead.
+The low-level `StackedBarsSeries` pane view is still exported for
+integrations that pass their own options getter to its constructor. If you
+pass scaling options only to
+`chart.addCustomSeries(new StackedBarsSeries(), options)`, the series does not
+get them before the data is set on `lightweight-charts` 5.0.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`priceLineVisible`, `lastValueVisible`, `priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `priceLineVisible`, `lastValueVisible`, `priceFormat` and
+`autoscaleInfoProvider`. The standard `color` option does not color the
+segments. It colors the price line.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `colors` | `string[]` | `['#2962FF', '#E1575A', '#F28E2C', 'rgb(164, 89, 209)', 'rgb(27, 156, 133)']` | Fill color of each segment, in stacking order. If there are more values than colors, the colors repeat. An empty array falls back to this default. |
+| `colors` | `string[]` | `['#2962FF', '#E1575A', '#F28E2C', 'rgb(164, 89, 209)', 'rgb(27, 156, 133)']` | Fill color of each segment, in stacking order. Repeats if there are more values than colors. An empty array falls back to the default. |
 | `base` | `number` | `0` | Price the columns are stacked from. |
-| `columnWidthMode` | `'histogram' \| 'percent'` | `'histogram'` | `histogram` uses the width the built-in histogram series uses (as wide as the bar spacing allows, with a one pixel gap); `percent` uses a share of the bar spacing, given by `widthPercent`. |
-| `widthPercent` | `number` | `80` | Column width as a percentage of the bar spacing, `0`–`100`. Only used when `columnWidthMode` is `percent`. |
-| `segmentBorderColor` | `string` | `'#FFFFFF'` | Color of the border drawn inside the edge of every segment. |
-| `segmentBorderWidth` | `number` | `0` | Width of the segment border in pixels. `0` draws no border. |
+| `columnWidthMode` | `'histogram' \| 'percent'` | `'histogram'` | `'histogram'`: as wide as the bar spacing allows, with a one pixel gap, as the built-in histogram.<br><br>`'percent'`: uses `widthPercent`. |
+| `widthPercent` | `number` | `80` | Column width as a percentage of the bar spacing, `0` to `100`. Used only in `'percent'` mode. |
+| `segmentBorderColor` | `string` | `'#FFFFFF'` | Color of the border inside each segment's edge. |
+| `segmentBorderWidth` | `number` | `0` | Segment border width, in pixels. `0` for no border. |
 | `radius` | `number` | `0` | Corner radius of the two ends of a column, in pixels. |
-| `stackOrder` | `'normal' \| 'reverse'` | `'normal'` | `normal` puts `values[0]` closest to the base; `reverse` puts the last value there. Colors stay with their value. |
-| `percent` | `boolean` | `false` | Scale every point so that its segments total 100 in absolute terms, giving a 100% stacked chart. |
+| `stackOrder` | `'normal' \| 'reverse'` | `'normal'` | `'normal'` puts `values[0]` closest to the base.<br><br>`'reverse'` puts the last value there.<br><br>Colors stay with their value. |
+| `percent` | `boolean` | `false` | Whether to scale each point's segments to a total of 100 in absolute terms, for a 100% stacked chart. |
 
-Per-point overrides, on the data item:
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `colors` | `(string \| undefined)[]` | Fill color of each segment of this point. A missing or `undefined` entry falls back to the series color for that segment. |
-
-The standard `color` option is not used for the segments; it colors the
-series' price line.
+A point's own `colors` field overrides the `colors` option for that point; see
+[Per-point colors](#per-point-colors).
 
 ## Notes
 
-- Column width follows the bar spacing by default, with a small gap between
-  columns. Set `timeScale.minBarSpacing` (as in the example above) to keep
-  columns from collapsing when the user zooms out, or switch to
-  `columnWidthMode: 'percent'` for a fixed share of the slot.
-- The price scale autoscales over the whole run of the stack, not just its
-  total, so a column containing negative values stays fully in view.
-- `createStackedBarsSeries` measures the same ordered, normalized, and offset
-  bands that are drawn. `percent`, nonzero `base`, and `stackOrder: 'reverse'`
-  therefore autoscale without a custom range provider.
-
-- On `lightweight-charts` 5.2 and later the series reports the hovered segment
-  through `hitTest` (the `objectId` is the index of the value within the point)
-  and dims the other segments while one is hovered, and from 5.1 conflated
-  points are merged by summing each band. Older versions simply never call
-  those hooks.
+- **Zooming out.** By default, the column width follows the bar spacing, with
+  a small gap between columns. To keep columns from collapsing when the user
+  zooms out, set `timeScale.minBarSpacing`, as in the example above. Or switch
+  to `columnWidthMode: 'percent'` for a fixed share of the slot.
+- **Autoscale.** The price scale covers the whole run of the stack, not only
+  its total, so a column with negative values stays fully in view. The helper
+  measures the same ordered, normalized and offset bands that are drawn. So
+  `percent`, a nonzero `base` and `stackOrder: 'reverse'` autoscale without a
+  custom range provider.
+- **Hit testing** (`lightweight-charts` 5.2 and later). The series reports the
+  hovered segment through `hitTest`. The `objectId` is the index of the value
+  within the point. While a segment is hovered, the other segments are dimmed.
+- **Conflation** (5.1 and later). Conflated points are merged by summing each
+  band. Older versions call neither `hitTest` nor `conflationReducer`.
