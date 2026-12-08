@@ -525,6 +525,7 @@
 
 /* Empty catalogue (no published packages yet) */
 .emptyCatalog { grid-column: 1 / -1; }
+.emptyCatalog .grid { grid-template-columns: minmax(0, 300px); justify-content: center; }
 
 /* README body on the detail page; typography comes from the theme's
    global .markdown class, this only bounds and spaces it. */
@@ -554,3 +555,44 @@
 	background: var(--ifm-color-emphasis-100);
 	color: var(--ifm-color-emphasis-700);
 }
+
+/* Build-your-own card: plugin-card layout, dashed outline. */
+.cardBuild {
+	composes: card;
+	border-style: dashed;
+	border-color: var(--ifm-color-emphasis-300);
+}
+.cardBuildPreview {
+	composes: cardPreview;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 12px;
+	border-bottom-style: dashed;
+	border-bottom-color: var(--ifm-color-emphasis-300);
+}
+.cardBuildPreview code {
+	padding: 6px 8px;
+	border: none;
+	border-radius: 8px;
+	background: var(--ifm-background-surface-color);
+	font-size: 12px;
+	line-height: 18px;
+	white-space: nowrap;
+}
+.prompt { color: var(--ifm-color-emphasis-500); user-select: none; }
+.cardBuildLink { font-size: 14px; line-height: 18px; color: var(--ifm-color-primary); }
+
+/* No matches: a one-line notice above the grid, which keeps the build card. */
+.noMatch {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin-bottom: 20px;
+	font-size: 14px;
+	line-height: 18px;
+	color: var(--ifm-color-emphasis-700);
+}
+.noMatch p { margin: 0; }
+.noMatch :global(.button) { padding: 0; font-size: 14px; }
