@@ -104,13 +104,12 @@ export function scaffold(answers: Answers, baseDir: string): string {
 	const commonTemplateDir = templatePath('template-common');
 
 	const entryName = entryNameFor(answers.packageName);
-	const snippets = readmeSnippets[answers.category];
 
 	/*
 	 Substitutions are applied in order, and the order matters: the README
-	 snippets are injected first because they themselves contain the
-	 `_CLASSNAME_`, `_PACKAGENAME_` and `_ENTRYNAME_` placeholders, which the
-	 later entries then resolve.
+	 snippet is injected first because it contains the `_CLASSNAME_`,
+	 `_PACKAGENAME_` and `_ENTRYNAME_` placeholders, which the later entries
+	 then resolve.
 
 	 Each replacement is a function rather than a string so that a `$` in an
 	 answer (`$&` and friends) is inserted literally instead of being treated as
@@ -118,8 +117,7 @@ export function scaffold(answers: Answers, baseDir: string): string {
 	 */
 	const substitutions: [string, string][] = [
 		[ENTRY_PLACEHOLDER, entryName],
-		['_ATTACH_SNIPPET_', snippets.attach],
-		['_USAGE_SNIPPET_', snippets.usage],
+		['_USAGE_SNIPPET_', readmeSnippets[answers.category]],
 		['_PREVIEW_SNIPPET_', previewSnippets[answers.category]],
 		['_ENTRYNAME_', entryName],
 		['_PLUGINNAME_', answers.name],

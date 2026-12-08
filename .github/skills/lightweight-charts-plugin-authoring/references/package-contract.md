@@ -79,20 +79,25 @@ Neither page is the plugin's tests. Keep them free of assertions.
 
 The catalog renders the README as the page body (its H1 dropped, since the
 page header shows the title), with the Installation subsections lifted into
-an npm/CDN tab switcher. So:
+an npm/CDN tab switcher. Model a new README on
+`packages/lwc-plugin-lollipop-series/README.md`:
 
-1. `# <Title>` then a description paragraph.
-2. `## Installation` with `### npm` (install command + import example) and
-   `### CDN` (an import map pointing `lightweight-charts` and the package at
-   their standalone builds, then the same import by name).
-3. `## Usage` with at least one `js`/`ts` code block — the release smoke test
-   compiles the first snippet after `### npm`, so it must be complete and
-   correct.
-4. `## Options`, `## Notes` as needed. Headings become anchors and a table of
-   contents on the site, so keep them descriptive.
+1. `# <Title>`, then a short paragraph: what the plugin is and when to use it.
+2. `## Installation` with exactly `### npm` (the peer range in one sentence,
+   then `npm install`) and `### CDN` (the import map). No example code here.
+3. `## Usage` with one complete example. The release smoke test compiles the
+   first `js`/`ts` block after `### npm`, which is this one. Then the data
+   format and anything a caller has to own. A series with a factory ends
+   Usage with `### Creating the series`: why to prefer the factory to the
+   plain class, which draws continuously (no whitespace detection).
+4. `## Options`: a table with one short sentence per cell. Write `none` when
+   there is no default, and start the description with `**Required.**` or
+   `**Deprecated.**` where it applies. `<br>` is the only HTML the catalog
+   renders; use `<br><br>` to put each value of a union on its own line.
+5. `## Notes`: a list, each item starting with a bold label.
 
-If the series ships a factory, the README's snippets use it, and a line says
-the plain class draws continuously (no whitespace detection).
+Headings become anchors and a table of contents. Keep them plain text: a
+heading with inline code or a link gets no id, so links to it break.
 
 ## Tests
 
