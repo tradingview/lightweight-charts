@@ -2,8 +2,8 @@
 
 > Official documentation for Lightweight Charts™, a free, open-source library for building interactive financial charts on the web. Every page below is available as Markdown by appending `.md` to its URL.
 > See [docs_map.md](https://tradingview.github.io/lightweight-charts/docs_map.md) for a version that also lists each page's headings.
-> Version: 5.3 (latest released)
-> Last updated: 2026-12-07 11:13:37 UTC
+> Version: 5.4 (latest released)
+> Last updated: 2026-12-09 12:08:26 UTC
 
 
 ## Documentation

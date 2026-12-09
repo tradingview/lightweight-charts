@@ -2,8 +2,8 @@
 
 A map of all documentation pages with their headings, for navigation by LLMs and tools. Every page is available as Markdown at the linked URL.
 
-> Version: 5.3 (latest released)
-> Last updated: 2026-12-07 11:13:37 UTC
+> Version: 5.4 (latest released)
+> Last updated: 2026-12-09 12:08:26 UTC
 
 This map uses a hierarchical structure:
 
@@ -64,6 +64,7 @@ This map uses a hierarchical structure:
 - [Panes](https://tradingview.github.io/lightweight-charts/docs/panes.md)
   - Customization Options
   - Managing Panes
+    - Hiding Panes
 - [Time zones](https://tradingview.github.io/lightweight-charts/docs/time-zones.md)
   - Overview
   - Approaches
@@ -82,6 +83,7 @@ This map uses a hierarchical structure:
   - Usage
   - How to run the provided example
 - [Release Notes](https://tradingview.github.io/lightweight-charts/docs/release-notes.md)
+  - 5.4.0
   - 5.3.0
   - 5.2.1
   - 5.2.0

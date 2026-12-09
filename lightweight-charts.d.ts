@@ -1,5 +1,5 @@
 /**
- * TradingView Lightweight Charts™ v5.3
+ * TradingView Lightweight Charts™ v5.4
  * TypeScript declarations for the `lightweight-charts` package.
  * Documentation: https://tradingview.github.io/lightweight-charts
  */
@@ -1785,6 +1785,8 @@ export interface IChartApiBase<HorzScaleItem = Time> {
 	/**
 	 * Removes a pane with index
 	 *
+	 * Does nothing if the pane is the only pane, or the last visible one (see `IPaneApi.setVisible`).
+	 *
 	 * @param index - the pane to be removed
 	 */
 	removePane(index: number): void;
@@ -1827,6 +1829,8 @@ export interface IChartApiBase<HorzScaleItem = Time> {
 	/**
 	 * Returns the dimensions of the chart pane (the plot surface which excludes time and price scales).
 	 * This would typically only be useful for plugin development.
+	 *
+	 * A hidden pane (see `IPaneApi.setVisible`) has a height of 0.
 	 *
 	 * @param paneIndex - The index of the pane
 	 * @defaultValue `0`
@@ -2084,6 +2088,26 @@ export interface IPaneApi<HorzScaleItem> {
 	 * @returns Whether to preserve the empty pane
 	 */
 	preserveEmptyPane(): boolean;
+	/**
+	 * Shows or hides the pane. A hidden pane takes no height and keeps its series and stretch factor.
+	 *
+	 * While the pane is hidden:
+	 * - `getHeight()` and the height from `chart.paneSize()` return 0;
+	 * - `setHeight()` does nothing;
+	 * - `priceToCoordinate()` and `coordinateToPrice()` on its series still use the height the pane had before it was hidden;
+	 * - `setStretchFactor()` still stores the value for when the pane is shown.
+	 *
+	 * The last visible pane cannot be hidden, and `chart.removePane()` does not remove it.
+	 *
+	 * @param visible - Whether the pane is shown
+	 */
+	setVisible(visible: boolean): void;
+	/**
+	 * Returns whether the pane is shown.
+	 *
+	 * @returns Whether the pane is shown
+	 */
+	visible(): boolean;
 	/**
 	 * Returns the stretch factor of the pane.
 	 * Stretch factor determines the relative size of the pane compared to other panes.
@@ -2967,11 +2991,24 @@ export interface ITimeScaleApi<HorzScaleItem> {
 	 */
 	coordinateToTime(x: number): HorzScaleItem | null;
 	/**
-	 * Returns a width of the time scale.
+	 * Returns the width of the time scale.
+	 *
+	 * Returns `0` while the time scale is hidden (`timeScale.visible: false`).
+	 * Sizes are calculated during the next render, so after changing options
+	 * that affect the layout (for example toggling `timeScale.visible`) the
+	 * returned value may be out of date until the next animation frame.
+	 *
+	 * To get the width that the time scale occupies (or would occupy if it
+	 * were visible), use {@link IChartApiBase.paneSize} - the time scale
+	 * spans the full pane width when visible.
 	 */
 	width(): number;
 	/**
-	 * Returns a height of the time scale.
+	 * Returns the height of the time scale.
+	 *
+	 * Returns `0` while the time scale is hidden (`timeScale.visible: false`).
+	 * Like {@link width}, the value is updated during the next render after
+	 * a layout-affecting options change.
 	 */
 	height(): number;
 	/**

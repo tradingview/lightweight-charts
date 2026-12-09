@@ -19,9 +19,20 @@ Lightweight Charts™ offers a few [customization options](https://tradingview.g
 
 While the specific methods to manipulate panes are covered in the detailed [example](https://tradingview.github.io/lightweight-charts/examples/panes/multiple-panes.md), it's important to note that Lightweight Charts™ provides an [API for pane management](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/IPaneApi). This includes adding new panes, moving series between panes, adjusting pane height, and removing panes. The API ensures that developers have full control over the pane lifecycle and organization within their charts.
 
+### Hiding Panes
+
+To hide a pane without removing it, call [`setVisible(false)`](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/IPaneApi#setvisible) on it. The pane keeps its series and its stretch factor, and the visible panes share its height until you show it again with `setVisible(true)`. The last visible pane can't be hidden.
+
+```js
+const pane = chart.panes()[1];
+pane.setVisible(false);
+// later
+pane.setVisible(true);
+```
+
 ---
 
-Documentation for Lightweight Charts™ v5.3 (latest released version).
+Documentation for Lightweight Charts™ v5.4 (latest released version).
 
 ## Sitemap
 
