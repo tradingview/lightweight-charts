@@ -16,6 +16,33 @@ toc_max_heading_level: 2
 
 <!-- markdownlint-disable no-emphasis-as-heading -->
 <!-- ^ using emphasis as headings so we don't have duplicate headers -->
+## 5.4.0
+
+**Enhancements**
+
+- Added `IPaneApi.setVisible()` and `IPaneApi.visible()` to hide a pane without removing it. A hidden pane takes no height and has no separator, and it keeps its series, price scales and stretch factor, so showing it again restores its size. While a pane is hidden, `getHeight()` and the height from `chart.paneSize()` return `0`, and `setHeight()` does nothing. The last visible pane can't be hidden, and `chart.removePane()` doesn't remove it. See [Hiding Panes](https://tradingview.github.io/lightweight-charts/docs/panes#hiding-panes). (PR [#2198](https://github.com/tradingview/lightweight-charts/pull/2198), fixes [#1802](https://github.com/tradingview/lightweight-charts/issues/1802), contributed by [@Cujuju](https://github.com/Cujuju))
+
+**Bug Fixes**
+
+- Fixed pane primitives ignoring the `zOrder` of their pane views. Views with `'bottom'` are now drawn below the grid, and views with `'top'` above the series and the crosshair; `'normal'` (the default) is unchanged. As a result, the image watermark (`createImageWatermark`), which uses `'bottom'`, is now drawn below the grid lines instead of above them. (PR [#2209](https://github.com/tradingview/lightweight-charts/pull/2209), fixes [#1883](https://github.com/tradingview/lightweight-charts/issues/1883), contributed by [@pcbeingused33](https://github.com/pcbeingused33))
+- Fixed curved lines (`LineType.Curved` on Line, Area and Baseline series) skipping the first visible point and stopping short of the right edge of the pane when two or more points lay beyond an edge of the visible range. After an earlier, wider view, the edge segments could also be drawn with the wrong slope. Hit testing on these segments is fixed too. (PR [#2240](https://github.com/tradingview/lightweight-charts/pull/2240))
+- Fixed chart and series options with keys named like built-in object members, such as `toString` or `hasOwnProperty`, changing those members for the whole page, which made later `applyOptions()` calls throw. (PR [#2208](https://github.com/tradingview/lightweight-charts/pull/2208))
+
+**Documentation Updates**
+
+- Documented that `ITimeScaleApi.width()` and `height()` return `0` while the time scale is hidden and are updated on the next render after a layout change. To get the width the time scale has (or would have if it were visible), use `chart.paneSize()`. (PR [#2204](https://github.com/tradingview/lightweight-charts/pull/2204), fixes [#1407](https://github.com/tradingview/lightweight-charts/issues/1407), contributed by [@hakarrr](https://github.com/hakarrr))
+- Documented that pane primitives are drawn before the series within each `zOrder` layer. (PR [#2209](https://github.com/tradingview/lightweight-charts/pull/2209))
+
+**Contributors**
+
+We'd like to thank our external contributors for their valuable contributions to this release:
+
+- [@Cujuju](https://github.com/Cujuju)
+- [@hakarrr](https://github.com/hakarrr)
+- [@pcbeingused33](https://github.com/pcbeingused33)
+
+[Changes since the last published version](https://github.com/tradingview/lightweight-charts/compare/v5.3.0..v5.4.0).
+
 ## 5.3.0
 
 **Enhancements**
