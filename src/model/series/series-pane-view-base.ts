@@ -6,7 +6,7 @@ import { InternalHitTestCandidate } from '../internal-hit-test';
 import { ISeries } from '../iseries';
 import { PriceScale } from '../price-scale';
 import { SeriesType } from '../series-options';
-import { SeriesItemsIndexesRange, TimedValue, visibleTimedValues } from '../time-data';
+import { SeriesItemsIndexesRange, TimedValue, TimePointIndex, visibleTimedValues } from '../time-data';
 import { ITimeScale } from '../time-scale';
 
 export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemType extends TimedValue, TRenderer extends IPaneRenderer> implements IUpdatablePaneView {
@@ -20,6 +20,7 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 	protected readonly abstract _renderer: TRenderer;
 	private readonly _extendedVisibleRange: boolean;
 	private _lastConflationKey: number = -1;
+	private _itemsRows: readonly unknown[] = [];
 
 	public constructor(series: ISeries<TSeriesType>, model: IChartModelBase, extendedVisibleRange: boolean) {
 		this._series = series;
@@ -61,6 +62,33 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 	}
 
 	protected abstract _fillRawPoints(): void;
+
+	/**
+	 * Builds one raw item per row, reusing the item that was built for the same row last time.
+	 *
+	 * A real-time update replaces or appends only the last row, and the data layer creates a new
+	 * row object for every changed bar, so all other rows are the same objects as before. Building
+	 * their items again made every `series.update()` cost as much as the whole history.
+	 *
+	 * Row indexes are updated in place when time points are inserted (see `assignIndexToPointData`),
+	 * so an item is only reused while its time still matches the row's index. The rows array is
+	 * copied because the data layer pushes to and replaces the last element of the same array.
+	 */
+	protected _buildItems<TRow extends { readonly index: TimePointIndex }>(rows: readonly TRow[], createItem: (row: TRow) => ItemType): ItemType[] {
+		const previousRows = this._itemsRows;
+		const previousItems = this._items;
+		const canReuse = previousItems.length === previousRows.length;
+
+		const items = new Array<ItemType>(rows.length);
+		for (let i = 0; i < rows.length; i++) {
+			const row = rows[i];
+			const previousItem = canReuse && previousRows[i] === row ? previousItems[i] : undefined;
+			items[i] = previousItem !== undefined && previousItem.time === row.index ? previousItem : createItem(row);
+		}
+
+		this._itemsRows = rows.slice();
+		return items;
+	}
 	protected _hitTestImpl(x: number, y: number): InternalHitTestCandidate | null {
 		return null;
 	}
