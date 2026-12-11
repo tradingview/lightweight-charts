@@ -314,8 +314,9 @@
 	line-height: 18px;
 }
 
-/* accent-28px-bold */
-.detailHeader h1 { font-size: 28px; line-height: 36px; margin-bottom: 6px; }
+/* The page title and the page's own section headings sit outside `.markdown`,
+   so they repeat the docs article sizes (Infima `.markdown` h1, h2: 3rem, 2rem). */
+.detailHeader h1 { font-size: 3rem; line-height: var(--ifm-heading-line-height); font-weight: var(--ifm-heading-font-weight); margin-bottom: 6px; }
 
 /* regular-14px */
 .byline {
@@ -413,8 +414,7 @@
 :global(html[data-theme='light']) .previewCaption { background: var(--ifm-color-emphasis-100); }
 
 .section { margin-bottom: 44px; }
-/* accent-20px-semibold */
-.section h2 { font-size: 20px; line-height: 24px; font-weight: 600; margin-bottom: 16px; }
+.section > h2 { font-size: 2rem; line-height: var(--ifm-heading-line-height); font-weight: var(--ifm-heading-font-weight); margin-bottom: 16px; }
 
 /* npm/CDN switch — exact port of the ui-lib SegmentedControls (medium),
    values taken from the compiled component CSS in widgets-documentation
@@ -530,8 +530,9 @@
 /* README body on the detail page; typography comes from the theme's
    global .markdown class, this only bounds and spaces it. */
 .readme { max-width: 720px; }
-.readme h2 { font-size: 20px; line-height: 24px; font-weight: 600; margin: 28px 0 12px; }
-.readme h3 { font-size: 16px; line-height: 24px; font-weight: 600; margin: 20px 0 8px; }
+/* README headings are `.markdown > h2/h3`, sized by Infima like docs articles. */
+.readme h2 { margin: 28px 0 12px; }
+.readme h3 { margin: 20px 0 8px; }
 /* Code fences are @theme/CodeBlock now, styled by the theme like every other
    code block on the site, so the README body adds nothing of its own. */
 /* Reference tables wrap instead of hiding columns behind an (invisible on
@@ -542,6 +543,21 @@
 .readme table code { white-space: normal; }
 .readme th, .readme td { padding: 8px 10px; overflow-wrap: anywhere; }
 .readme th:first-child, .readme td:first-child { overflow-wrap: break-word; }
+/* Keeps short tokens like `string` whole: `anywhere` lets a column shrink to one letter. */
+.readme td { min-width: 18ch; }
+/* Without the TOC column the article can be narrower than a table whose cells
+   keep `min-width`, so the table scrolls inside itself, as in the docs. Inline
+   code, `nowrap` site-wide, may break here too: on a narrow screen a break in
+   a long name is better than the page scrolling sideways. */
+@media (max-width: 996px) {
+	.readme table { display: block; overflow-x: auto; }
+	.readme p code, .readme li code { white-space: normal; overflow-wrap: anywhere; }
+}
+/* The smaller sizes docs articles switch to (Infima, max-width 576px). */
+@media (max-width: 576px) {
+	.detailHeader h1 { font-size: 2rem; }
+	.section > h2 { font-size: 1.5rem; }
+}
 
 /* Fixture/offline data marker: shown only when the catalogue was built
    without a registry (registry === null), never with real published data. */
