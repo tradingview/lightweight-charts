@@ -1,45 +1,27 @@
 # Heatmap series
 
 A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series)
-that draws a column of cells per time point, each cell covering a price range
-and colored by an amount.
+that draws a column of cells for each time point. Each cell covers a price
+range and is colored by an amount.
 
-Use it to show how something is spread over prices through time: the size
-resting at each level of an order book, the volume traded at each price, the
-density of a forecast, or any value bucketed by price.
+Use it to show how something is spread over prices through time. Examples are
+the size resting at each level of an order book, the volume traded at each
+price, the density of a forecast, or any value bucketed by price.
 
 ## Installation
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-heatmap-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createColorScale, createHeatmapSeries } from '@tradingview/lwc-plugin-heatmap-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createHeatmapSeries(chart, {
-    cellShader: createColorScale({ stops: ['rgba(41, 98, 255, 0.1)', '#2962FF', '#F23645'] }),
-});
-
-series.setData([
-    { time: '2024-04-22', cells: [{ low: 100, high: 101, amount: 20 }, { low: 101, high: 102, amount: 80 }] },
-    { time: '2024-04-23', cells: [{ low: 100, high: 101, amount: 60 }, { low: 101, high: 102, amount: 40 }] },
-]);
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -52,33 +34,15 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
+## Usage
 
-```html
-<script type="module">
+```js
 import { createChart } from 'lightweight-charts';
 import { createColorScale, createHeatmapSeries } from '@tradingview/lwc-plugin-heatmap-series';
 
 const chart = createChart(document.getElementById('container'));
 const series = createHeatmapSeries(chart, {
     cellShader: createColorScale({ stops: ['rgba(41, 98, 255, 0.1)', '#2962FF', '#F23645'] }),
-});
-
-series.setData([
-    { time: '2024-04-22', cells: [{ low: 100, high: 101, amount: 20 }, { low: 101, high: 102, amount: 80 }] },
-    { time: '2024-04-23', cells: [{ low: 100, high: 101, amount: 60 }, { low: 101, high: 102, amount: 40 }] },
-]);
-</script>
-```
-
-## Usage
-
-Add the series with `createHeatmapSeries`, then set data with a `cells`
-array per point:
-
-```js
-const series = createHeatmapSeries(chart, {
-    cellShader: (amount, range) => (amount > (range.min + range.max) / 2 ? '#F23645' : '#2962FF'),
     cellGap: 1,
 });
 
@@ -90,46 +54,44 @@ series.setData([
             { low: 101, high: 102, amount: 80 },
         ],
     },
-    { time: '2024-04-23' },
+    {
+        time: '2024-04-23',
+        cells: [
+            { low: 100, high: 101, amount: 60 },
+            { low: 101, high: 102, amount: 40 },
+        ],
+    },
+    { time: '2024-04-24' },
 ]);
 ```
 
-Each data point is `{ time, cells }`, and each cell `{ low, high, amount }`:
+Each data point is `{ time, cells }`, and each cell is `{ low, high, amount }`:
 
-- A cell is drawn from `low` to `high` across the point's whole slot, in the
-  color `cellShader(amount, range)` returns. The edges may come in either
-  order, and the cells of a column in any order. Cells are not expected to
-  overlap: cells of the same color are filled together, so where two
-  overlap, which one shows depends on their colors, not on their order.
-- A cell whose `low`, `high` or `amount` is not a finite number is skipped,
-  and so is a `null` cell, as a JSON feed may send.
-- A point with no cell to draw is whitespace, `cells` that is missing or
-  `null` included.
-
-Cells whose price edges meet share a pixel edge, and so do neighboring
-columns, so with no gap they abut with no seam and no overlap at every zoom
-level and device pixel ratio.
+- A cell is drawn from `low` to `high` across the point's whole slot. Its color
+  is what `cellShader(amount, range)` returns.
+- `low` and `high` can come in either order. The cells of a column can come in
+  any order.
+- Cells should not overlap. Cells of the same color are filled together, so
+  where two overlap, their colors decide which one shows, not their order.
+- A cell is skipped if it is `null`, as a JSON feed may send, or if its `low`,
+  `high` or `amount` is not a finite number.
+- A point with no cell to draw is whitespace. This includes a missing or
+  `null` `cells`.
 
 The series autoscales to the lowest and highest cell edge of the points on
-screen. The price line and the last value label, off by default, show the
-middle of a column's lowest and highest edge. Options can be changed at
-runtime with `series.applyOptions({ ... })`.
+screen. The price line and the last value label are off by default. They show
+the middle between a column's lowest and highest edge. To change options at
+runtime, call `series.applyOptions({ ... })`.
 
-In the `plugin-examples` collection the types were spelled `HeatMapSeries`,
-`HeatMapData`, `HeatMapSeriesOptions` and `HeatMapCellShader`; the package
-spells them `HeatmapSeries`, `HeatmapData`, `HeatmapSeriesOptions` and
-`HeatmapCellShader`. `HeatmapCell` is unchanged.
+### Colors
 
-## Colors
+The shader gets the cell's amount and the range of the amounts in view,
+`{ min, max }`. The range is the lowest and highest amount among the cells of
+the points on screen. A shader can spread its colors over this range instead
+of a fixed maximum, so the colors keep their spread as the chart scrolls.
 
-The shader is called with the cell's amount and the range of the amounts in
-view, `{ min, max }`: the lowest and the highest amount among the cells of
-the points on screen. A shader can spread its colors over that range rather
-than over a maximum worked out in advance, so the colors keep their spread as
-the chart scrolls.
-
-`createColorScale({ stops, domain?, steps? })` builds such a shader from a
-list of colors:
+`createColorScale({ stops, domain?, steps? })` builds a shader from a list of
+colors:
 
 ```js
 const shader = createColorScale({
@@ -143,70 +105,91 @@ const shader = createColorScale({
 });
 ```
 
-The stops can be any CSS color the canvas accepts, and are mixed with
-premultiplied alpha, as CSS gradients are. A stop the canvas cannot parse, or
-one in a color space other than sRGB such as `oklch()`, is left out; without a
-DOM, as in server-side rendering, only `#rrggbb`, `rgb()` and `rgba()` stops
-can be read. An amount
-beyond the domain takes the color at that end; a domain given high end first
-reverses the scale, and one whose ends are not both finite numbers is ignored.
-The colors are worked out once, so the shader builds no color string while
-drawing, and the fewer steps there are, the more cells share a fill.
+- **Stops.** A stop can be any CSS color the canvas accepts. Stops are mixed
+  with premultiplied alpha, as in CSS gradients. A stop the canvas cannot
+  parse is left out, and so is one in a color space other than sRGB, such as
+  `oklch()`. Without a DOM, as in server-side rendering, only `#rrggbb`,
+  `rgb()` and `rgba()` stops can be read.
+- **Domain.** An amount outside the domain takes the color at that end. A
+  domain with the high end first reverses the scale. A domain whose ends are
+  not both finite numbers is ignored.
+- **Steps.** The colors are computed once, so the shader builds no color
+  strings while drawing. Fewer steps mean more cells share a fill.
 
-A shader of your own is called for every cell on screen on every paint, so
-keep it cheap, and return a limited set of colors: cells are filled together
-by color, once per color per paint. A cell whose color the canvas cannot
-parse is not drawn.
+You can also write your own shader:
 
-## Creating a series
+```js
+series.applyOptions({
+    cellShader: (amount, range) => (amount > (range.min + range.max) / 2 ? '#F23645' : '#2962FF'),
+});
+```
 
-Use `createHeatmapSeries(chart, options?, paneIndex?)`. It adds the series and
-returns the normal series API, with the plugin's data and options types
-filled in. Its options type keeps `cellShader` a function, here and in
-`applyOptions`, so an inline shader gets its parameters typed; the library's
-`DeepPartial`, which `chart.addCustomSeries` uses, turns a function option
-into an object type.
+It is called for every cell on screen on every paint, so keep it cheap.
+Return a limited set of colors: cells are filled together, once per color per
+paint. A cell whose color the canvas cannot parse is not drawn.
 
-The `HeatmapSeries` class remains available for
+### Creating the series
+
+`createHeatmapSeries(chart, options?, paneIndex?)` returns the standard series
+API, typed with the plugin's data and options. Prefer it to
 `chart.addCustomSeries(new HeatmapSeries(), options)`.
+
+The `HeatmapSeries` class is still exported for
+`chart.addCustomSeries(new HeatmapSeries(), options)`. The helper's options
+type keeps `cellShader` a function, in `createHeatmapSeries` and in
+`applyOptions`, so an inline shader gets typed parameters. With
+`chart.addCustomSeries`, the library's `DeepPartial` turns a function option
+into an object type.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `priceFormat` and `autoscaleInfoProvider`. Here `lastValueVisible` and
+`priceLineVisible` default to `false`.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `cellShader` | `(amount: number, range: { min: number; max: number }) => string` | green, from faint at `0` to opaque at `100` | Turns a cell's amount into its fill color, given the range of the amounts in view. A value that is not a function falls back to the default. |
-| `cellGap` | `number` | `1` | Space between neighboring cells, in CSS pixels, both between the columns and between the cells of a column. Left out along a side where the cell is not more than three times as long. `0` for none. |
-| `cellBorderWidth` | `number` | `0` | Width of the border drawn inside the edge of every cell, in CSS pixels. Left out along a side where the cell, less the gap, is not more than three times as long. `0` for none. |
+| `cellShader` | `(amount: number, range: { min: number; max: number }) => string` | green, from faint at `0` to opaque at `100` | Returns a cell's fill color. A value that is not a function falls back to the default. |
+| `cellGap` | `number` | `1` | Space between neighboring cells and columns, in CSS pixels. `0` for none. |
+| `cellBorderWidth` | `number` | `0` | Width of the border inside each cell's edge, in CSS pixels. `0` for none. |
 | `cellBorderColor` | `string` | `'rgba(255, 255, 255, 1)'` | Color of the cell border. A color the canvas cannot parse draws no border. |
 
-The gap and the border are rounded to whole device pixels along each axis.
-Whether a cell is long enough for them is decided before its edges are
-rounded, so cells of one size all get them or all go without.
-A negative width counts as `0`, and one that is not a number as the default.
-`lastValueVisible` and `priceLineVisible` default to `false`.
+Gaps and borders follow these rules:
+
+- The gap is left out along a side where the cell is at most three times as
+  long. The border is left out along a side where the cell, less the gap, is
+  at most three times as long.
+- Both are rounded to whole device pixels along each axis. Whether a cell is
+  long enough for them is decided before its edges are rounded, so cells of
+  one size all get them or all go without.
+- A negative width counts as `0`. A width that is not a number counts as the
+  default.
 
 ## Notes
 
-- Only the points on screen are drawn, and of their cells only those on the
-  pane. A cell whose two edges round to the same device pixel is not drawn,
-  which can happen to one under a pixel tall.
-- The series has no `conflationReducer`, so the chart never merges its
-  points: zoomed out to a bar spacing under a device pixel, every column is
-  still worked out, and those that round to no width are skipped.
-- On `lightweight-charts` 5.2 and later the series reports the cell under the
-  pointer through `hitTest`, in the column whose slot holds the pointer and
-  within the series' `hitTestTolerance` (3 px by default) above or below the
-  cell: the crosshair's `hoveredInfo.objectId` is `'cell-<index>'`, the index
-  into that point's `cells`, and `param.seriesData` holds the point to read
-  the cell from. Between a column's lowest and highest edge, holes
-  included, the chart's own fallback reports the series as hovered without
-  an `objectId`, so check `objectId` before reading a cell. Hovering changes
-  nothing in how the series is drawn.
-- On 5.2 and later the chart also draws the hovered series above the others
-  by default. A heatmap is hovered anywhere over the span of its columns, so
-  it then covers a price series drawn on top of it. Create the chart with
-  `hoveredSeriesOnTop: false` to keep the other series on top.
+- **Cell edges.** Cells whose price edges meet share a pixel edge, and so do
+  neighboring columns. With `cellGap: 0`, they leave no thin gap and do not
+  overlap, at any zoom level and device pixel ratio.
+- **Rendering.** Only the points on screen are drawn, and of their cells only
+  those on the pane. A cell whose two edges round to the same device pixel is
+  not drawn. This can happen to a cell under a pixel tall.
+- **Conflation.** The series has no `conflationReducer`, so the chart never
+  merges its points. Zoomed out to a bar spacing under a device pixel, every
+  column is still computed. Columns that round to no width are skipped.
+- **Hit testing** (`lightweight-charts` 5.2 and later). The series reports the
+  cell under the pointer. The pointer must be in the column's slot and within
+  the series' `hitTestTolerance` above or below the cell, 3 px by default. The
+  crosshair's `hoveredInfo.objectId` is `'cell-<index>'`, the index into that
+  point's `cells`. Read the cell from the point in `param.seriesData`.
+  Elsewhere between a column's lowest and highest edge, holes included, the
+  chart reports the series as hovered without an `objectId`. Check `objectId`
+  before you read a cell. Hovering does not change how the series is drawn.
+- **Hovered series on top** (5.2 and later). By default the chart draws the
+  hovered series above the others. A heatmap is hovered anywhere over the span
+  of its columns, so it then covers a price series drawn on top of it. To keep
+  the other series on top, create the chart with `hoveredSeriesOnTop: false`.
+- **Migrating from plugin-examples.** The `plugin-examples` collection spelled
+  the types `HeatMapSeries`, `HeatMapData`, `HeatMapSeriesOptions` and
+  `HeatMapCellShader`. The package spells them `HeatmapSeries`, `HeatmapData`,
+  `HeatmapSeriesOptions` and `HeatmapCellShader`. `HeatmapCell` is unchanged.

@@ -320,6 +320,23 @@ function remarkGithubAlerts(): (tree: MarkdownNode) => void {
 	return visit;
 }
 
+const LINE_BREAK = /^<br\s*\/?>$/i;
+
+/**
+ * Turns `<br>` into a line break, as GitHub does, so a table cell can hold
+ * several lines. Any other raw HTML is still shown as text.
+ */
+function remarkLineBreaks(): (tree: MarkdownNode) => void {
+	const visit = (node: MarkdownNode): void => {
+		node.children?.forEach(visit);
+		if (node.type === 'html' && LINE_BREAK.test(node.value ?? '')) {
+			node.type = 'break';
+			delete node.value;
+		}
+	};
+	return visit;
+}
+
 // `node` is destructured only to keep it out of `rest`.
 function MarkdownBlockquote({ node, children, className, ...rest }: {
 	node?: unknown;
@@ -342,7 +359,7 @@ function Readme({
 }): React.JSX.Element {
 	return (
 		<div className={`markdown ${styles.readme}`}>
-			<ReactMarkdown remarkPlugins={[remarkGfm, remarkGithubAlerts]} components={components}>
+			<ReactMarkdown remarkPlugins={[remarkGfm, remarkGithubAlerts, remarkLineBreaks]} components={components}>
 				{children}
 			</ReactMarkdown>
 		</div>

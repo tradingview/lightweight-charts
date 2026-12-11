@@ -12,23 +12,16 @@ npm and on the plugin registry page.
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `_PEERVERSION_` in your
-project:
+The plugin requires `lightweight-charts@_PEERVERSION_`.
 
 ```shell
 npm install _PACKAGENAME_
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-_ATTACH_SNIPPET_
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -41,17 +34,12 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-_ATTACH_SNIPPET_
-</script>
-```
-
 ## Usage
 
-<!-- Describe the plugin's typical usage, and anything a caller has to own. -->
+<!--
+Keep this example complete: the release smoke test compiles it. After it,
+describe the data format and anything a caller has to own.
+-->
 
 ```js
 _USAGE_SNIPPET_
@@ -60,15 +48,16 @@ _USAGE_SNIPPET_
 ## Options
 
 <!--
-List the options the plugin accepts. Add further tables for any nested option
-groups. Keep this in sync with the option types in the source.
+List the options the plugin accepts, one short sentence per cell. Write `none`
+when there is no default. Add further tables for any nested option groups.
+Keep this in sync with the option types in the source.
 -->
 
 | Option | Type | Default | Description |
 | ------ | ---- | ------- | ----------- |
 |        |      |         |             |
 
-The full typed surface is published with the package — see
+The full typed surface is published with the package. See
 [`dist/_ENTRYNAME_.d.ts`](https://unpkg.com/_PACKAGENAME_/dist/_ENTRYNAME_.d.ts),
 also browsable from the Code tab on the package's npm page.
 
