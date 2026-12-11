@@ -82,12 +82,12 @@ export interface CandlestickStyleOptions {
 
 export function fillUpDownCandlesticksColors(options: Partial<CandlestickStyleOptions>): void {
 	if (options.borderColor !== undefined) {
-		options.borderUpColor = options.borderColor;
-		options.borderDownColor = options.borderColor;
+		options.borderUpColor ??= options.borderColor;
+		options.borderDownColor ??= options.borderColor;
 	}
 	if (options.wickColor !== undefined) {
-		options.wickUpColor = options.wickColor;
-		options.wickDownColor = options.wickColor;
+		options.wickUpColor ??= options.wickColor;
+		options.wickDownColor ??= options.wickColor;
 	}
 }
 
