@@ -63,6 +63,31 @@ function PluginCard({ plugin }: { plugin: Plugin }): React.JSX.Element {
 	);
 }
 
+// Closes the grid: readers who found nothing to fit go on to the plugin guide.
+function BuildYourOwnCard(): React.JSX.Element {
+	return (
+		<Link className={styles.cardBuild} to="/docs/plugins/intro">
+			<div className={styles.cardBuildPreview} aria-hidden="true">
+				<code>
+					<span className={styles.prompt}>$</span> npm create lwc-plugin@latest
+				</code>
+			</div>
+			<div className={styles.cardBody}>
+				<div className={styles.titleRow}>
+					<h3>Build your own plugin</h3>
+				</div>
+				<p className={styles.desc}>
+					Need something the catalog does not cover? Scaffold a project and follow the plugin
+					development guide.
+				</p>
+				<div className={styles.metaRow}>
+					<span className={styles.cardBuildLink}>Read the guide <span aria-hidden="true">&rarr;</span></span>
+				</div>
+			</div>
+		</Link>
+	);
+}
+
 interface FilterGroupProps {
 	title: string;
 	options: string[];
@@ -157,6 +182,9 @@ export default function PluginCatalogPage(): React.JSX.Element {
 								shows what plugins can do.
 							</p>
 						</div>
+						<div className={styles.grid}>
+							<BuildYourOwnCard />
+						</div>
 					</section>
 				) : (
 					<>
@@ -212,21 +240,27 @@ export default function PluginCatalogPage(): React.JSX.Element {
 									{visible.map((p: Plugin) => (
 										<PluginCard key={p.slug} plugin={p} />
 									))}
+									<BuildYourOwnCard />
 								</div>
 							) : (
-								<div className={styles.empty}>
-									<p>No plugins match your filters.</p>
-									<button
-										type="button"
-										className="button button--link"
-										onClick={() => {
-											setCategory('All');
-											setQuery('');
-										}}
-									>
-										Clear search and filters
-									</button>
-								</div>
+								<>
+									<div className={styles.noMatch}>
+										<p>No plugins match your filters.</p>
+										<button
+											type="button"
+											className="button button--link"
+											onClick={() => {
+												setCategory('All');
+												setQuery('');
+											}}
+										>
+											Clear search and filters
+										</button>
+									</div>
+									<div className={styles.grid}>
+										<BuildYourOwnCard />
+									</div>
+								</>
 							)}
 						</section>
 					</>
