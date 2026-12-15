@@ -68,8 +68,11 @@ const watermark = new ImageWatermark('/logo.svg', {
     alpha: 0.4,
 });
 series.attachPrimitive(watermark);
+```
 
-// To remove the watermark:
+To remove the watermark, detach it from the series:
+
+```js
 series.detachPrimitive(watermark);
 ```
 
@@ -87,8 +90,11 @@ import { ImageWatermarkPane } from '@tradingview/lwc-plugin-image-watermark';
 
 const watermark = new ImageWatermarkPane('/logo.svg', { alpha: 0.4 });
 chart.panes()[0].attachPrimitive(watermark);
+```
 
-// To remove the watermark:
+To remove the watermark, detach it from the pane:
+
+```js
 chart.panes()[0].detachPrimitive(watermark);
 ```
 

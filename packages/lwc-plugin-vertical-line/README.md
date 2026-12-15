@@ -63,8 +63,11 @@ const earningsLine = new VerticalLine('2024-04-25', {
     labelTextColor: '#FFFFFF',
 });
 series.attachPrimitive(earningsLine);
+```
 
-// To remove the line:
+To remove a line, detach it from the series:
+
+```js
 series.detachPrimitive(earningsLine);
 ```
 

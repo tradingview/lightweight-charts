@@ -80,7 +80,8 @@ Neither page is the plugin's tests. Keep them free of assertions.
 The catalog renders the README as the page body (its H1 dropped, since the
 page header shows the title), with the Installation subsections lifted into
 an npm/CDN tab switcher. Model a new README on
-`packages/lwc-plugin-lollipop-series/README.md`:
+`packages/lwc-plugin-lollipop-series/README.md`
+(`https://raw.githubusercontent.com/tradingview/lightweight-charts/master/packages/lwc-plugin-lollipop-series/README.md`):
 
 1. `# <Title>`, then a short paragraph: what the plugin is and when to use it.
 2. `## Installation` with exactly `### npm` (the peer range in one sentence,
@@ -99,7 +100,8 @@ an npm/CDN tab switcher. Model a new README on
 
 A larger plugin adds `##` sections for its own features between Options and
 Notes, and puts rarely needed reference (internals, advanced setup) after
-Notes, as `packages/lwc-plugin-accessibility/README.md` does.
+Notes, as `packages/lwc-plugin-accessibility/README.md`
+(`https://raw.githubusercontent.com/tradingview/lightweight-charts/master/packages/lwc-plugin-accessibility/README.md`) does.
 
 Headings become anchors and a table of contents. Keep them plain text: a
 heading with inline code or a link gets no id, so links to it break.

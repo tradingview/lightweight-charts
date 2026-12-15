@@ -68,8 +68,11 @@ const highlighter = time => {
 
 const highlighting = new SessionHighlighting(highlighter);
 series.attachPrimitive(highlighting);
+```
 
-// To remove the highlighting:
+To remove the shading, detach it from the series:
+
+```js
 series.detachPrimitive(highlighting);
 ```
 

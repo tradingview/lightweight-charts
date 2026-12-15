@@ -37,8 +37,9 @@ import map, then import them by name as in the [usage](#usage) example:
 ## Usage
 
 <!--
-Keep this example complete: the release smoke test compiles it. After it,
-describe the data format and anything a caller has to own.
+Keep this example complete, so it runs as copied. In the Lightweight Charts
+repository the release smoke test also compiles it. After it, describe the
+data format and anything a caller has to own.
 -->
 
 ```js

@@ -68,8 +68,11 @@ const title = new AnchoredText({
     color: '#2962FF',
 });
 series.attachPrimitive(title);
+```
 
-// To remove the text:
+To remove the text, detach it from the series:
+
+```js
 series.detachPrimitive(title);
 ```
 
@@ -86,8 +89,11 @@ import { AnchoredTextPane } from '@tradingview/lwc-plugin-anchored-text';
 
 const title = new AnchoredTextPane({ text: 'Volume', vertAlign: 'bottom' });
 chart.panes()[1].attachPrimitive(title);
+```
 
-// To remove the text:
+To remove the text, detach it from the pane:
+
+```js
 chart.panes()[1].detachPrimitive(title);
 ```
 
