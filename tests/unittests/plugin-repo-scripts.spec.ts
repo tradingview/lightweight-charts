@@ -450,8 +450,8 @@ No code block provided here.
 
 	describe('Scaffold placeholders (findPlaceholders)', () => {
 		it('should find wizard placeholders and ignore ordinary identifiers and emphasis', () => {
-			const text = 'Uses _DESCRIPTION_ and _ATTACH_SNIPPET_, but not _NOTE_, MAX_VALUE, SOME_ENV_VAR or __dirname.';
-			expect(findPlaceholders(text)).to.deep.equal(['_DESCRIPTION_', '_ATTACH_SNIPPET_']);
+			const text = 'Uses _DESCRIPTION_ and _USAGE_SNIPPET_, but not _NOTE_, MAX_VALUE, SOME_ENV_VAR or __dirname.';
+			expect(findPlaceholders(text)).to.deep.equal(['_DESCRIPTION_', '_USAGE_SNIPPET_']);
 			expect(findPlaceholders('nothing here')).to.deep.equal([]);
 		});
 	});

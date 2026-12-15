@@ -12,35 +12,16 @@ or a forecast next to the actual value.
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-grouped-bars-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createGroupedBarsSeries } from '@tradingview/lwc-plugin-grouped-bars-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createGroupedBarsSeries(chart, {
-    colors: ['#2962FF', '#F23645', '#FF9800'],
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -53,31 +34,7 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-import { createChart } from 'lightweight-charts';
-import { createGroupedBarsSeries } from '@tradingview/lwc-plugin-grouped-bars-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createGroupedBarsSeries(chart, {
-    colors: ['#2962FF', '#F23645', '#FF9800'],
-});
-
-series.setData([
-    { time: '2024-04-22', values: [12, 8, 5] },
-    { time: '2024-04-23', values: [14, 7, 6] },
-    { time: '2024-04-24', values: [11, 9, 4] },
-]);
-</script>
-```
-
 ## Usage
-
-Add the series with `createGroupedBarsSeries`, then set data with a `values`
-array per point. The array order is the column order: `values[0]` is the
-leftmost column of the group.
 
 ```js
 import { createChart } from 'lightweight-charts';
@@ -99,88 +56,96 @@ series.setData([
 ]);
 ```
 
-Each data point is `{ time, values: (number | null)[] }`. A point with an empty or
-missing `values` array is whitespace: it keeps its place on the time scale and
-draws nothing. Columns grow from `base` (`0` by default), up for values above
-it and down for values below it. A `null` value, a number which is not finite,
-and a value equal to `base`, which would draw a column of no height, leave
-their column empty and stay out of the autoscale range, and the other columns
-keep their places; use `null` for a missing value coming from JSON, which has
-no `NaN`. A point none of whose values draws a column is whitespace.
+Each data point is
+`{ time, values: (number | null)[], colors?: (string | undefined)[] }`:
+
+- The array order is the column order: `values[0]` is the leftmost column of
+  the group.
+- Columns grow from `base`, `0` by default. They go up for values above it and
+  down for values below it.
+- Some values leave their column empty: `null`, a number that is not finite,
+  and a value equal to `base`, which would draw a column of no height. Such
+  values stay out of the autoscale range, and the other columns keep their
+  places. Use `null` for a missing value from JSON, which has no `NaN`.
+- A point with an empty or missing `values` array is whitespace. It keeps its
+  place on the time scale and draws nothing. So does a point none of whose
+  values draws a column.
+- `colors` overrides the `colors` series option for this point's columns
+  only. A missing or `undefined` entry keeps the series color for that column.
 
 Every group is split into as many columns as the longest point has values, so
-a column is as wide in every group; a point with fewer values leaves its last
-columns empty.
+a column has the same width in every group. A point with fewer values leaves
+its last columns empty.
 
-A point may override the series colors for its own columns with a `colors`
-array. A missing or `undefined` entry keeps the series color for that column.
-
-The series' price line and last value label follow the last value of the last
-point that draws a column. Options can be changed at runtime with
+The price line and the last value label follow the last value of the last
+point that draws a column. To change options at runtime, call
 `series.applyOptions({ ... })`.
 
-## Creating a series
+### Creating the series
 
-Use `createGroupedBarsSeries(chart, options?, paneIndex?)`. It returns the
-normal series API, with the plugin's data and options types preserved. It
-makes `base` available to the series before the first `setData`, so the base
-line is part of the autoscale range from the start, and changing `base`
-through `series.applyOptions` rescales the series without setting the data
-again. The helper keeps a shallow copy of the input data for that purpose,
-and counts the columns once per data change: a streamed `update()` recounts
+`createGroupedBarsSeries(chart, options?, paneIndex?)` returns the standard
+series API, typed with the plugin's data and options. Prefer it to
+`chart.addCustomSeries(new GroupedBarsSeries(), options)`.
+
+`createGroupedBarsSeries` passes `base` to the series before the first
+`setData`. This keeps the base line in the autoscale range from the start, and
+lets `series.applyOptions({ base })` rescale the series without setting the
+data again. For this, the helper keeps a shallow copy of the data. It counts
+the columns once per data change: after a streamed `update()`, it recounts
 them over all the points once, on the next redraw.
 
-The `GroupedBarsSeries` class remains available for
-`chart.addCustomSeries(new GroupedBarsSeries(), options)`. Added that way, the
-series only learns its options at the first render, so the data set before
-then is read as if `base` were `0` until the data is set again: values around
-100 with `base: 50` are stretched down to 0, and a value of `0`, equal to that
-assumed base, draws nothing. It also counts the columns over all its points
-on every redraw, after a scroll, a zoom or a data change.
+The `GroupedBarsSeries` class is still exported for
+`chart.addCustomSeries(new GroupedBarsSeries(), options)`. A series added this
+way gets its options only at the first render. The data set before then is
+read as if `base` were `0` until you set the data again. For example, values
+around 100 with `base: 50` are stretched down to 0, and a value of `0`, equal
+to that assumed base, draws nothing. Such a series also counts the columns
+over all its points on every redraw: after a scroll, a zoom or a data change.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`priceLineVisible`, `lastValueVisible`, `priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `priceLineVisible`, `lastValueVisible`, `priceFormat` and
+`autoscaleInfoProvider`. The standard `color` option is not used for the
+columns. It colors the price line and the last value label.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `colors` | `string[]` | `['#2962FF', '#E1575A', '#F28E2C', 'rgb(164, 89, 209)', 'rgb(27, 156, 133)']` | Fill color of each column, in the order of `values`. If there are more values than colors, the colors repeat. An empty array falls back to this default. |
-| `base` | `number` | `0` | Price the columns are drawn from. It is part of the autoscale range, so the base line always stays in view. |
-| `columnWidthMode` | `'percent' \| 'histogram'` | `'percent'` | How wide a group is: a share of the bar spacing, given by `widthPercent`, or as wide as the built-in histogram's columns, the whole bar spacing but a one pixel gap. |
-| `widthPercent` | `number` | `80` | Share of the bar spacing that each group fills in `percent` mode, `0`–`100`. The rest is the gap between neighboring groups; at `100` they touch, or are a device pixel apart where the bar spacing covers a fractional number of them. |
+| `colors` | `string[]` | `['#2962FF', '#E1575A', '#F28E2C', 'rgb(164, 89, 209)', 'rgb(27, 156, 133)']` | Fill color of each column, in the order of `values`. |
+| `base` | `number` | `0` | Price the columns start from. Always within the autoscale range. |
+| `columnWidthMode` | `'percent' \| 'histogram'` | `'percent'` | How wide a group is: set by `widthPercent`, or as wide as the built-in histogram's columns. |
+| `widthPercent` | `number` | `80` | Share of the bar spacing each group fills in `percent` mode, from `0` to `100`. |
 
-Per-point overrides, on the data item:
+If there are more values than colors, the colors repeat. An empty `colors`
+array falls back to the default. A point's own `colors` field overrides this
+option for that point; see the data format under [Usage](#usage).
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `colors` | `(string \| undefined)[]` | Fill color of each column of this point. A missing or `undefined` entry falls back to the series color for that column. |
-
-`values` is typed `(number | null)[]`.
-
-The standard `color` option is not used for the columns; it colors the
-series' price line and last value label.
+In `histogram` mode, a group fills the whole bar spacing but a one pixel gap.
+In `percent` mode, the rest of the bar spacing is the gap between neighboring
+groups. At `widthPercent: 100` the groups touch, or are a device pixel apart
+where the bar spacing covers a fractional number of device pixels.
 
 ## Notes
 
-- In `percent` mode every group is the same whole number of device pixels
-  wide. In `histogram` mode groups can differ by a pixel, as the built-in
-  histogram's columns do, to keep the gap between them even. Each group's
-  width is split among its columns so that they abut with no seam and no
+- **Column widths.** In `percent` mode every group is the same whole number of
+  device pixels wide. In `histogram` mode groups can differ by a pixel, as the
+  built-in histogram's columns do, to keep the gap between them even. Each
+  group's width is split among its columns. They leave no thin gap, do not
   overlap and differ by at most one pixel, as long as every column gets at
-  least one device pixel. Set `timeScale.minBarSpacing` to keep that when the
-  user zooms out. Below it, every column still gets a pixel and columns share
-  pixels: the tallest are drawn first so that the shorter ones stay visible.
-- Only the points on screen are drawn. The series is never conflated: with
-  `timeScale.enableConflation` on, the chart still draws every point.
-- On `lightweight-charts` 5.2 and later the series reports the column nearest
-  the pointer through `hitTest`, within the series' `hitTestTolerance` (3 px
-  by default): the crosshair event's `hoveredInfo.objectId` is
-  `'column-<point>-<index>'`, where `<point>` is the point's position in
-  `series.data()` and `<index>` the column's index in its `values`. The
-  nearest column can belong to the next point, so read the point from
-  `<point>` rather than from the crosshair's time. Elsewhere in a point's slot,
-  between its lowest and highest value or the base, the chart's own fallback
-  still reports the series as hovered, without an `objectId`. Older versions
-  never call `hitTest`.
+  least one device pixel.
+- **Zooming out.** To keep at least one device pixel per column, set
+  `timeScale.minBarSpacing`. Below that, every column still gets a pixel and
+  columns share pixels. The tallest are drawn first, so the shorter ones stay
+  visible.
+- **Rendering.** Only the points on screen are drawn. The series is never
+  conflated: with `timeScale.enableConflation` on, every point is still drawn.
+- **Hit testing** (`lightweight-charts` 5.2 and later). The series reports the
+  column nearest the pointer within its `hitTestTolerance`, 3 px by default.
+  The crosshair event's `hoveredInfo.objectId` is `'column-<point>-<index>'`.
+  Here `<point>` is the point's position in `series.data()`, and `<index>` is
+  the column's index in its `values`. The nearest column can belong to the
+  next point, so read the point from `<point>`, not from the crosshair's time.
+  Elsewhere between a point's lowest and highest value or the base, the chart
+  reports the series as hovered without an `objectId`. Older versions of the
+  library do not call `hitTest`.

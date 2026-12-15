@@ -1,45 +1,27 @@
 # Lollipop series
 
 A [custom series](https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series)
-that draws each value as a dot at the end of a stem. The stem runs from a
-base line, `0` by default, up to a value above it or down to a value below it.
+that draws each value as a dot on a stem. The stem runs up or down from a base
+line, `0` by default.
 
-Use it where a histogram would put too much ink on the chart: values that
-swing around a reference, such as daily returns, net flows or a difference
-from a target, where the dot marks the value and the stem shows how far it is
-from the base.
+Use it instead of a histogram for values that swing around a reference, such
+as daily returns, net flows or the difference from a target. The dot marks the
+value, and the stem shows how far it is from the base.
 
 ## Installation
 
 ### npm
 
-Install the package. It requires `lightweight-charts` `^5.0.0` in your
-project:
+The plugin requires `lightweight-charts@^5.0.0`.
 
 ```shell
 npm install @tradingview/lwc-plugin-lollipop-series
 ```
 
-Then import the plugin and add it to a chart:
-
-```js
-import { createChart } from 'lightweight-charts';
-import { createLollipopSeries } from '@tradingview/lwc-plugin-lollipop-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createLollipopSeries(chart, { color: '#2962FF' });
-
-series.setData([
-    { time: '2024-04-22', value: 4.2 },
-    { time: '2024-04-23', value: -1.8 },
-    { time: '2024-04-24', value: 2.6 },
-]);
-```
-
 ### CDN
 
-The plugin is published as ES modules. Map the library and the plugin to their
-CDN builds with an import map:
+The plugin is an ES module. Map it and the library to their CDN builds with an
+import map, then import them by name as in the [usage](#usage) example:
 
 ```html
 <script type="importmap">
@@ -52,28 +34,7 @@ CDN builds with an import map:
 </script>
 ```
 
-The plugin can then be imported by name, exactly as it is under a bundler:
-
-```html
-<script type="module">
-import { createChart } from 'lightweight-charts';
-import { createLollipopSeries } from '@tradingview/lwc-plugin-lollipop-series';
-
-const chart = createChart(document.getElementById('container'));
-const series = createLollipopSeries(chart, { color: '#2962FF' });
-
-series.setData([
-    { time: '2024-04-22', value: 4.2 },
-    { time: '2024-04-23', value: -1.8 },
-    { time: '2024-04-24', value: 2.6 },
-]);
-</script>
-```
-
 ## Usage
-
-Add the series with `createLollipopSeries`, then set data with a `value` per
-point:
 
 ```js
 import { createChart } from 'lightweight-charts';
@@ -94,64 +55,66 @@ series.setData([
 ]);
 ```
 
-Each data point is `{ time, value }`. A point without a finite `value`,
-`null` included, as JSON sends a missing one, is whitespace: it keeps its
-place on the time scale and draws nothing. A `color` on a point
-overrides the series `color` for that point's stem and dot.
+Each data point is `{ time, value, color? }`:
 
-The series' price line and last value label follow the last value. Options can
-be changed at runtime with `series.applyOptions({ ... })`.
+- `color` overrides the series `color` for that point's stem and dot.
+- A point without a finite `value`, including `null`, is whitespace. It keeps
+  its place on the time scale and draws nothing.
 
-## Creating a series
+The price line and the last value label follow the last value. To change
+options at runtime, call `series.applyOptions({ ... })`.
 
-Use `createLollipopSeries(chart, options?, paneIndex?)`. It returns the normal
-series API, with the plugin's data and options types preserved. It makes `base`
-available to the series before the first `setData`, so the base line is part
-of the autoscale range from the start, and changing `base` through
-`series.applyOptions` rescales the series without setting the data again. The
-helper keeps a shallow copy of the input data for that purpose; streaming
-updates stay incremental.
+### Creating the series
 
-The `LollipopSeries` class remains available for
-`chart.addCustomSeries(new LollipopSeries(), options)`. Added that way, the
-series only learns its options at the first render, so the data set before
-then is scaled as if `base` were `0`: values around 100 with `base: 100` are
-stretched down to 0 until the data is set again.
+`createLollipopSeries(chart, options?, paneIndex?)` returns the standard series
+API, typed with the plugin's data and options. Prefer it to
+`chart.addCustomSeries(new LollipopSeries(), options)`.
+
+`createLollipopSeries` passes `base` to the series before the first `setData`.
+This keeps the base line in the autoscale range from the start, and lets
+`series.applyOptions({ base })` rescale the series without setting the data
+again. For this, the helper keeps a shallow copy of the data. Streaming updates
+stay incremental.
+
+The `LollipopSeries` class is still exported for
+`chart.addCustomSeries(new LollipopSeries(), options)`. A series added this way
+gets its options only at the first render, so the data set before then is
+scaled as if `base` were `0`. For example, values around 100 with `base: 100`
+are stretched down to 0 until you set the data again.
 
 ## Options
 
-In addition to the standard
-[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon)
-(`color`, `priceLineVisible`, `lastValueVisible`, `priceFormat`, `autoscaleInfoProvider`, …):
+These options add to the standard
+[series options](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesOptionsCommon),
+such as `color`, `priceLineVisible`, `lastValueVisible`, `priceFormat` and
+`autoscaleInfoProvider`. The `color` option colors the stems, the dots and the
+price line.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `base` | `number` | `0` | Price the stems are drawn from. It is part of the autoscale range, so the base line always stays in view. |
-| `lineWidth` | `number` | `2` | Width of the stem, in CSS pixels, at most half the bar spacing and at least one device pixel. |
-| `markerSize` | `number` | `8` | Diameter of the dot at the value, in CSS pixels, at most 20 and at most the bar spacing. `0` draws no dots. |
-
-The standard `color` option colors the stems, the dots and the price line.
+| `base` | `number` | `0` | Price the stems start from. Always within the autoscale range. |
+| `lineWidth` | `number` | `2` | Stem width, in CSS pixels. |
+| `markerSize` | `number` | `8` | Dot diameter, in CSS pixels. At most `20`. `0` hides the dots. |
 
 ## Notes
 
-- Stems and dots shrink with the bar spacing when the chart is zoomed out: a
-  stem is at most half the bar spacing wide, down to one device pixel, and a
-  dot at most as wide as the bar spacing, so neighboring dots can touch but
-  stay apart from the next stem. At a bar spacing of one device pixel the
-  one-pixel stems fill every pixel. Set `timeScale.minBarSpacing` to keep
-  lollipops from getting that small.
-- Autoscale covers the values and the base, not the dots around them, so a
-  dot at the highest or lowest value sticks out by its radius. The 20 px cap
-  on `markerSize` keeps it within the price scale's default margins in a pane
-  at least 100 px tall.
-- Only the points on screen are drawn. The series is never conflated: with
-  `timeScale.enableConflation` on, the chart still draws every point.
-- On `lightweight-charts` 5.2 and later the series reports the lollipop under
-  the pointer through `hitTest`, within the series' `hitTestTolerance` (3 px
-  by default): the crosshair event's `hoveredInfo.objectId` is `bar-<index>`,
-  where `<index>` is the point's position in `series.data()`. The dot is
-  reported as a point and the stem as a range, like a column, so a candle body
-  the pointer is inside wins over a stem the pointer is only near. Elsewhere
-  in a point's slot, between the base and the value, the chart's own fallback
-  still reports the series as hovered, without an `objectId`. Older versions
-  never call `hitTest`.
+- **Zooming out.** Stems and dots shrink with the bar spacing. A stem is at
+  most half the bar spacing wide and at least one device pixel. A dot is at
+  most as wide as the bar spacing, so neighboring dots can touch but do not
+  overlap the next stem. At a bar spacing of one device pixel, the stems fill
+  every pixel. To keep lollipops from getting that small, set
+  `timeScale.minBarSpacing`.
+- **Autoscale.** Autoscale covers the values and the base, but not the dots.
+  A dot at the highest or lowest value sticks out by its radius. The 20 px
+  limit on `markerSize` keeps it within the default price scale margins in a
+  pane at least 100 px tall.
+- **Rendering.** Only the points on screen are drawn. The series is never
+  conflated: with `timeScale.enableConflation` on, every point is still drawn.
+- **Hit testing** (`lightweight-charts` 5.2 and later). The series reports the
+  lollipop under the pointer within its `hitTestTolerance`, 3 px by default.
+  The crosshair event's `hoveredInfo.objectId` is `bar-<index>`, where
+  `<index>` is the point's position in `series.data()`. The dot counts as a
+  point and the stem as a range, like a column, so a candle body under the
+  pointer wins over a stem that is only near it. Elsewhere between the base
+  and the value, the chart reports the series as hovered without an
+  `objectId`. Older versions of the library do not call `hitTest`.

@@ -17,7 +17,7 @@ const ILLUSTRATIONS_DIR = 'website/static/plugin-catalog/assets/previews';
  * `_emphasis_` or `SOME_CONSTANT` text is never mistaken for one.
  */
 const SCAFFOLD_PLACEHOLDERS = [
-	'_ATTACH_SNIPPET_',
+	'_ATTACH_SNIPPET_', // legacy: README template of wizard 0.2.0 and earlier
 	'_USAGE_SNIPPET_',
 	'_PREVIEW_SNIPPET_',
 	'_ENTRYNAME_',

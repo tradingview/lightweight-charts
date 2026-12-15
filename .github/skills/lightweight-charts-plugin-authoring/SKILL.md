@@ -132,7 +132,8 @@ TTY to answer the prompts yourself. It writes a Vite project with:
 - `package.json` with `dev`, `build`, `typecheck` and `check-package` scripts,
   a `lightweight-charts` peer range, `@tradingview/lwc-toolkit` as a
   devDependency, and an `lwcPlugin` block for the catalog
-- a README already in the shape the catalog renders
+- a README in the shape the catalog renders, described in
+  `references/package-contract.md`
 
 Answer yes to "hint comments": they are `//*` lines that explain each part of
 the template and are stripped by the wizard otherwise. Read them, then delete

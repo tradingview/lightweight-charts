@@ -5,6 +5,15 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- The README template follows the shape of the official plugin READMEs:
+  Installation, Usage, Options, Notes. Installation holds only the npm command
+  and the CDN import map, with no example code; the one complete example is
+  under Usage.
+
 ## 0.2.0 - 2026-09-16
 
 ### Added
