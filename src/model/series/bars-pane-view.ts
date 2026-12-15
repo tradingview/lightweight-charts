@@ -15,7 +15,7 @@ export class SeriesBarsPaneView extends BarsPaneViewBase<'Bar', BarItem, PaneRen
 	protected _createRawItem(time: TimePointIndex, bar: SeriesPlotRow<SeriesType>, colorer: SeriesBarColorer<'Bar'>): BarItem {
 		return {
 			...this._createDefaultItem(time, bar, colorer),
-			...colorer.barStyle(time),
+			...colorer.barStyle(time, { value: bar }),
 		};
 	}
 

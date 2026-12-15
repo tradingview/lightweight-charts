@@ -167,7 +167,7 @@ export class SeriesCustomPaneView extends SeriesPaneViewBase<
 				return {
 					time: row.index,
 					x: NaN as Coordinate,
-					...colorer.barStyle(row.index),
+					...colorer.barStyle(row.index, { value: row }),
 					originalData: row.data,
 				};
 			});

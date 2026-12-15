@@ -303,6 +303,7 @@ export class Series<T extends SeriesType> extends PriceDataSource implements IDe
 	}
 
 	public invalidatePaneViewData(): void {
+		this._conflationByFactorCache.clear();
 		this._paneView.update('data');
 	}
 
