@@ -529,28 +529,25 @@
 /* README body on the detail page; typography comes from the theme's
    global .markdown class, this only bounds and spaces it. */
 .readme { max-width: 720px; }
-/* README headings are `.markdown > h2/h3`, sized by Infima like docs articles. */
-.readme h2 { margin: 28px 0 12px; }
-.readme h3 { margin: 20px 0 8px; }
+/* README headings are `.markdown > h2/h3`: Infima sizes and spaces them like docs articles. */
 /* Code fences are @theme/CodeBlock now, styled by the theme like every other
    code block on the site, so the README body adds nothing of its own. */
-/* Reference tables wrap instead of hiding columns behind an (invisible on
-   macOS) horizontal scrollbar; smaller type keeps four columns readable.
-   `anywhere` lets long identifiers break so the table cannot run under the
-   TOC; the first column keeps its names whole. */
+/* On desktop, reference tables wrap instead of hiding columns behind an
+   (invisible on macOS) horizontal scrollbar; smaller type keeps four columns
+   readable. `anywhere` lets long identifiers break so the table cannot run
+   under the TOC; the first column keeps its names whole. */
 .readme table { display: table; width: 100%; font-size: 14px; line-height: 20px; }
 .readme table code { white-space: normal; }
 .readme th, .readme td { padding: 8px 10px; overflow-wrap: anywhere; }
 .readme th:first-child, .readme td:first-child { overflow-wrap: break-word; }
-/* Keeps short tokens like `string` whole: `anywhere` lets a column shrink to one letter. */
-.readme td { min-width: 18ch; }
-/* Without the TOC column the article can be narrower than a table whose cells
-   keep `min-width`, so the table scrolls inside itself, as in the docs. Inline
-   code, `nowrap` site-wide, may break here too: on a narrow screen a break in
-   a long name is better than the page scrolling sideways. */
+/* Without the TOC column the table scrolls inside itself, as in the docs, so
+   cells can keep short tokens like `string` whole (`anywhere` lets a column
+   shrink to one letter). Inline code, `nowrap` site-wide, may break here too:
+   on a narrow screen a break in a long name beats the page scrolling sideways. */
 @media (max-width: 996px) {
 	.readme table { display: block; overflow-x: auto; }
-	.readme p code, .readme li code { white-space: normal; overflow-wrap: anywhere; }
+	.readme td { min-width: 18ch; }
+	.readme :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
 }
 /* The smaller sizes docs articles switch to (Infima, max-width 576px). */
 @media (max-width: 576px) {
