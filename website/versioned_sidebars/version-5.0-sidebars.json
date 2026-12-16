@@ -39,7 +39,12 @@
     {
       "type": "doc",
       "id": "api/index",
-      "label": "Exports"
+      "label": "Overview"
+    },
+    {
+      "type": "doc",
+      "id": "api/globals",
+      "label": "All exports"
     },
     {
       "type": "category",

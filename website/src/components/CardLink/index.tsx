@@ -28,6 +28,7 @@ function CardLayout({
 	description,
 	image,
 	wrapDescription = false,
+	headingLevel = 2,
 }: {
 	href: string;
 	title: string;
@@ -35,15 +36,17 @@ function CardLayout({
 	image?: ReactNode;
 	icon?: ReactNode;
 	wrapDescription: boolean;
+	headingLevel?: CardHeadingLevel;
 }): React.JSX.Element {
 	const isTitleSingleWord = title.trim().split(/\s+/).length === 1;
+	const Heading = `h${headingLevel}` as const;
 	return (
 		<CardContainer href={href}>
 			{image && <div className={clsx(styles.cardImage)}>{image}</div>}
 			<div className={clsx(styles.cardDetails, wrapDescription && styles.centerDetails)}>
-				<h2 className={clsx(wrapDescription && styles.noBottomMargin, 'text--truncate', styles.cardTitle, isTitleSingleWord && styles.cardTitleSingleWord)} title={title}>
+				<Heading className={clsx(wrapDescription && styles.noBottomMargin, 'text--truncate', styles.cardTitle, isTitleSingleWord && styles.cardTitleSingleWord)} title={title}>
 					{icon} {title}
-				</h2>
+				</Heading>
 				{description && (
 					<p
 						className={clsx(wrapDescription ? styles.noWrap : 'text--truncate', styles.cardDescription)}
@@ -57,6 +60,9 @@ function CardLayout({
 	);
 }
 
+// Lets cards sit under the page's own section headings instead of beside them.
+export type CardHeadingLevel = 2 | 3 | 4;
+
 export interface CardLinkItem {
 	href: string;
 	title: string;
@@ -68,9 +74,11 @@ export interface CardLinkItem {
 export default function CardLink({
 	item,
 	frontPage = false,
+	headingLevel = 2,
 }: {
 	item: CardLinkItem;
 	frontPage: boolean;
+	headingLevel?: CardHeadingLevel;
 }): React.JSX.Element {
 	return (
 		<CardLayout
@@ -80,6 +88,7 @@ export default function CardLink({
 			description={item.description}
 			image={item.image}
 			wrapDescription={frontPage}
+			headingLevel={headingLevel}
 		/>
 	);
 }
