@@ -7,7 +7,7 @@ For the full list of enumerations, interfaces, type aliases, variables, and func
 
 The API is built around a few main objects:
 
-- A **chart** that you create with a `create*Chart` function. The chart returns the `IChartApi` object that manages everything else.
+- A **chart** that you create with `createChart`. The function returns the `IChartApi` object that manages everything else.
 - **Series** that display your data. Each series is an `ISeriesApi` object.
 - **Panes** that split the chart vertically. Each pane is an `IPaneApi` object.
 - **Price and time scales** that map data values to coordinates.
