@@ -338,9 +338,10 @@ function typeWithDefault(nodes) {
 	if (splitIndex === -1) {
 		return mergeTypeFragments(nodes.filter(child => child.type !== 'text' || child.value?.trim() !== ''));
 	}
-	const [before, after] = (nodes[splitIndex].value ?? '').split(/ = (.*)/s);
-	const typeNodes = [...nodes.slice(0, splitIndex), { type: 'text', value: before }];
-	const defaultNodes = [{ type: 'text', value: after ?? '' }, ...nodes.slice(splitIndex + 1)];
+	const text = nodes[splitIndex].value ?? '';
+	const at = text.indexOf(' = ');
+	const typeNodes = [...nodes.slice(0, splitIndex), { type: 'text', value: text.slice(0, at) }];
+	const defaultNodes = [{ type: 'text', value: text.slice(at + 3) }, ...nodes.slice(splitIndex + 1)];
 	return [...typeWithDefault(typeNodes), { type: 'text', value: ' = ' }, ...typeWithDefault(defaultNodes)];
 }
 
