@@ -18,9 +18,9 @@ export class VolumeFormatter extends FormatterBase implements IPriceFormatter {
 
 		if (vol < 995) {
 			return sign + this._formatNumber(vol);
-		} else if (vol < 999995) {
+		} else if (vol < 999995 && this._round(vol / 1000) < 1000) {
 			return sign + this._formatNumber(vol / 1000) + 'K';
-		} else if (vol < 999999995) {
+		} else if (vol < 999999995 && this._round(Math.round(vol / 1000) / 1000) < 1000) {
 			vol = 1000 * Math.round(vol / 1000);
 			return sign + this._formatNumber(vol / 1000000) + 'M';
 		} else {
@@ -29,10 +29,14 @@ export class VolumeFormatter extends FormatterBase implements IPriceFormatter {
 		}
 	}
 
+	private _round(value: number): number {
+		const priceScale = Math.pow(10, this._precision);
+		return Math.round(value * priceScale) / priceScale;
+	}
+
 	private _formatNumber(value: number): string {
 		let res: string;
-		const priceScale = Math.pow(10, this._precision);
-		value = Math.round(value * priceScale) / priceScale;
+		value = this._round(value);
 		if (value >= 1e-15 && value < 1) {
 			res = value.toFixed(this._precision).replace(/\.?0+$/, ''); // regex removes trailing zeroes
 		} else {
