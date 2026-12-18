@@ -103,4 +103,11 @@ describe('Formatters', () => {
 		expect(formatter.format(5500)).to.be.equal('5.5K');
 		expect(formatter.format(1155000)).to.be.equal('1.155M');
 	});
+	it('volume-formatter should switch to the next unit when rounding reaches 1000', () => {
+		expect(new VolumeFormatter(2).format(999996000)).to.be.equal('1B');
+		expect(new VolumeFormatter(2).format(999995)).to.be.equal('1M');
+		expect(new VolumeFormatter(0).format(999600)).to.be.equal('1M');
+		expect(new VolumeFormatter(0).format(999600000)).to.be.equal('1B');
+		expect(new VolumeFormatter(0).format(999400)).to.be.equal('999K');
+	});
 });
