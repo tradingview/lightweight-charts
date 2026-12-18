@@ -30,6 +30,11 @@ describe('formatDate', () => {
 		expect(formatDate(date, 'MMMM MMMM', locale)).to.be.equal('April April');
 	});
 
+	it('preserves the dd in the Welsh name for November', () => {
+		const november = new Date('2024-11-05');
+		expect(formatDate(november, 'dd MMMM yyyy', 'cy-GB')).to.be.equal('05 Tachwedd 2024');
+	});
+
 	it('should correct handle MMM sequence', () => {
 		expect(formatDate(date, 'MMM', locale)).to.be.equal('Apr');
 		expect(formatDate(date, 'MMM MMM', locale)).to.be.equal('Apr Apr');
