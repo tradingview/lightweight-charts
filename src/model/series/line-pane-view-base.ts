@@ -40,7 +40,7 @@ export abstract class LinePaneViewBase<
 
 	protected _fillRawPoints(): void {
 		const colorer = this._series.barColorer();
-		this._items = this._series.conflatedBars().rows().map((row: SeriesPlotRow<TSeriesType>) => {
+		this._items = this._buildItems(this._series.conflatedBars().rows(), (row: SeriesPlotRow<TSeriesType>) => {
 			const isConflated = (row.originalDataCount ?? 1) > 1;
 			let value: BarPrice;
 
