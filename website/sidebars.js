@@ -44,7 +44,12 @@ const sidebars = {
 		{
 			type: 'doc',
 			id: 'api/index',
-			label: 'Exports',
+			label: 'Overview',
+		},
+		{
+			type: 'doc',
+			id: 'api/globals',
+			label: 'All exports',
 		},
 		...require('./docs/api/typedoc-sidebar.cjs'),
 	],

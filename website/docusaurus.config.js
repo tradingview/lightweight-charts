@@ -163,6 +163,27 @@ const commonDocusaurusPluginTypedocConfig = {
 	},
 };
 
+// Hand-written /api start page; the generated list of exports moves to /api/globals.
+/** @type {Partial<import('typedoc').TypeDocOptions> & Record<string, unknown>} */
+const apiOverviewTypedocConfig = {
+	readme: new URL('./src/api-overview.md', import.meta.url).pathname,
+	textContentMappings: {
+		'title.indexPage': 'All exports',
+	},
+	readmeFrontmatter: {
+		description: 'Overview of the Lightweight Charts API: the main interfaces and functions for charts, series, panes, scales, and plugins.',
+	},
+};
+
+/**
+ * The overview links to APIs that appeared in 5.0.
+ *
+ * @param {string} version
+ */
+function hasApiOverview(version) {
+	return Number(version.split('.')[0]) >= 5;
+}
+
 /**
  * @param {any} version
  */
@@ -172,6 +193,7 @@ function typedocPluginForVersion(version) {
 		loadContent: async () => {
 			await pluginDocusaurus(context, {
 				...commonDocusaurusPluginTypedocConfig,
+				...(hasApiOverview(version) ? apiOverviewTypedocConfig : {}),
 				id: `${version}-api`,
 				// @ts-ignore
 				entryPoints: [getTypingsCacheFilePath(version)],
@@ -454,6 +476,7 @@ const getConfig = async () => {
 				'docusaurus-plugin-typedoc',
 				{
 					...commonDocusaurusPluginTypedocConfig,
+					...apiOverviewTypedocConfig,
 					id: 'current-api',
 					entryPoints: ['../dist/typings.d.ts'],
 					watch: typedocWatch,

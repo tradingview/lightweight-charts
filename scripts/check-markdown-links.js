@@ -230,6 +230,8 @@ function main() {
 		ignore: [
 			'**/node_modules/**',
 			'**/docs/api/**',
+			// Becomes docs/api/index.md at build time; its links resolve from there.
+			'website/src/api-overview.md',
 		],
 	});
 
