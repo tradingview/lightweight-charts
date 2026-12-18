@@ -27,6 +27,32 @@
 	--arrow-fill-color: var(--card-title-color);
 	margin: 0px;
 	gap: var(--card-gap);
+	transition:
+		transform 180ms ease,
+		background-color 180ms ease,
+		color 180ms ease;
+}
+
+@keyframes cardEnter {
+	from {
+		opacity: 0;
+		translate: 0 16px;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+	.Card {
+		animation-name: cardEnter;
+		animation-duration: 1s;
+		animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+		animation-fill-mode: both;
+		animation-timeline: view();
+		animation-range: entry 0% entry 100%;
+	}
 }
 
 .Card:hover {
@@ -35,6 +61,7 @@
 	color: var(--card-title-color-hover);
 	--arrow-fill-color: var(--card-title-color-hover);
 	--card-p-color: var(--card-content-color-hover);
+	transform: translateY(-3px);
 }
 
 .Card:active {
@@ -58,6 +85,14 @@
 	align-items: center;
 }
 
+.CardHeader svg {
+	transition: transform 180ms ease;
+}
+
+.Card:hover .CardHeader svg {
+	transform: translateX(4px);
+}
+
 .Card p {
 	color: var(--card-p-color);
 	margin: 0px;
@@ -79,4 +114,19 @@
 	/* identical to box height, or 129% */
 	letter-spacing: 0.0135em;
 	font-feature-settings: 'tnum' on, 'lnum' on;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.Card {
+		animation: none;
+		transition: none;
+	}
+
+	.CardHeader svg {
+		transition: none;
+	}
+
+	.Card:hover:not(:active) {
+		transform: none;
+	}
 }

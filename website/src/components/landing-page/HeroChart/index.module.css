@@ -5,6 +5,24 @@
 	aspect-ratio: var(--hero-chart-aspect-ratio);
 	margin-left: var(--hero-chart-padding-left);
 	height: var(--hero-chart-height);
+	animation: chartEnter 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both;
+}
+
+@keyframes chartEnter {
+	from {
+		opacity: 0;
+		transform: translateY(20px) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.HeroChartSection {
+		animation: none;
+	}
 }
 
 @supports not (aspect-ratio: auto) {
