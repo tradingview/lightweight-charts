@@ -14,7 +14,7 @@ export class SeriesCandlesticksPaneView extends BarsPaneViewBase<'Candlestick', 
 	protected _createRawItem(time: TimePointIndex, bar: SeriesPlotRow<'Candlestick'>, colorer: SeriesBarColorer<'Candlestick'>): CandlestickItem {
 		return {
 			...this._createDefaultItem(time, bar, colorer),
-			...colorer.barStyle(time),
+			...colorer.barStyle(time, { value: bar }),
 		};
 	}
 
