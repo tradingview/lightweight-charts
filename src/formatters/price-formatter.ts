@@ -95,7 +95,7 @@ export class PriceFormatter extends FormatterBase implements IPriceFormatter {
 				intPart += 1;
 			}
 
-			fracString = formatterOptions.decimalSign + numberToStringWithLeadingZero(+fracPart.toFixed(this._fractionalLength) * this._minMove, fracLength);
+			fracString = formatterOptions.decimalSign + numberToStringWithLeadingZero(Math.round(fracPart * this._minMove), fracLength);
 		} else {
 			// should round price to min move (and not the already truncated integer part, otherwise 12.6 with minMove=1 becomes 12)
 			intPart = Math.round(price * base) / base;

@@ -56,6 +56,11 @@ describe('Formatters', () => {
 			const res = formatter.format(-1.5);
 			expect(res).to.be.equal('\u22121.50');
 		}
+		{
+			const formatter = new PriceFormatter(1e7, 0.00001 * 1e7);
+			expect(formatter.format(0.12345)).to.be.equal('0.1234500');
+			expect(formatter.format(1234.56789)).to.be.equal('1234.5678900');
+		}
 	});
 	it('price-formatter should round to the nearest minMove when minMove >= 1', () => {
 		{
