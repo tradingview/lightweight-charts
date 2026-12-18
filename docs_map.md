@@ -3,7 +3,7 @@
 A map of all documentation pages with their headings, for navigation by LLMs and tools. Every page is available as Markdown at the linked URL.
 
 > Version: 5.4 (latest released)
-> Last updated: 2026-12-18 10:16:32 UTC
+> Last updated: 2026-12-18 10:31:16 UTC
 
 This map uses a hierarchical structure:
 
