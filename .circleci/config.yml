@@ -420,10 +420,21 @@ jobs:
       - checkout-with-deps
       - run: pnpm build:prod
       - run:
+          name: "Test website plugins"
+          command: |
+            cd website
+            pnpm test:plugins
+      - run:
           name: "Build website"
           command: |
             cd website
             pnpm build
+      - run:
+          # needs the API reference Markdown that the website build generates
+          name: "Check generated API reference pages"
+          command: |
+            cd website
+            pnpm check:api-reference
       - run:
           # we need to run this check here because only here we have generated md files of the website
           name: "Check website markdown links"

@@ -7,9 +7,10 @@
 	(CL-3029) and adapted to typedoc-plugin-markdown v4. Only the generated
 	Markdown is rewritten, at build time. Styles: src/css/custom.css.
 
-	Unrecognized Markdown is left untouched, so after upgrading TypeDoc or
-	typedoc-plugin-markdown check on a local build that the enhancements are
-	still there:
+	Unrecognized Markdown is left untouched. CI runs the unit tests
+	(`pnpm test:plugins`) and, after the website build, checks the real
+	generated pages (`pnpm check:api-reference`), so a TypeDoc upgrade that
+	changes the Markdown fails there. Visual check on a local build:
 
 	1. Badges and Deprecated warning: MouseEventParams (hoveredSeries).
 	2. Optional badge on methods: ISeriesPrimitiveBase.
@@ -35,7 +36,7 @@
 /** @typedef {'danger' | 'info' | 'neutral'} BadgeVariant */
 
 const API_PAGE_PATTERN = /[\\/](?:docs|versioned_docs[\\/][^\\/]+)[\\/]api[\\/]/;
-const SINGLE_MEMBER_PAGE_PATTERN = /[\\/]api[\\/](?:functions|type-aliases)[\\/]/;
+const SINGLE_MEMBER_PAGE_PATTERN = /[\\/]api[\\/](?:functions|type-aliases|variables)[\\/]/;
 const OVERVIEW_PAGE_PATTERN = /[\\/]api[\\/]index\.mdx?$/;
 
 /** Reflection flags that TypeDoc renders as inline code in front of the member name. */
@@ -58,8 +59,8 @@ const STRUCTURAL_HEADINGS = new Set([
 ]);
 
 /**
- * Sections that are h4 inside a member but h2 on function and type alias
- * pages. On interface pages an h2 Type parameters is a group like Properties.
+ * Sections that are h4 inside a member but h2 on function, type alias and
+ * variable pages. On interface pages an h2 Type parameters is a group like Properties.
  */
 const MEMBER_SECTION_HEADINGS = new Set([
 	'Parameters', 'Type parameters', 'Returns', 'Example', 'Examples', 'See', 'Remarks', 'Throws',
@@ -318,12 +319,33 @@ function tidyParameter(node) {
 		// `• **T** *extends* Type = Default`: the keyword stays outside the chip.
 		node.children = [...children.slice(0, nameIndex + 3), { type: 'text', value: ' ' }, ...typeWithDefault(children.slice(nameIndex + 3))];
 	} else if (separator.value?.startsWith(' = ')) {
-		node.children = [...children.slice(0, nameIndex + 1), ...typeWithDefault(children.slice(nameIndex + 1))];
+		const defaultNodes = [{ type: 'text', value: separator.value.slice(3) }, ...children.slice(nameIndex + 2)];
+		node.children = [...children.slice(0, nameIndex + 1), { type: 'text', value: ' = ' }, ...typeWithDefault(defaultNodes)];
 	} else if (separator.value?.startsWith(':')) {
-		const typeNodes = [{ type: 'text', value: separator.value.slice(1) }, ...children.slice(nameIndex + 2)];
+		const typeNodes = [{ type: 'text', value: separator.value.slice(1).trimStart() }, ...children.slice(nameIndex + 2)];
 		node.children = [...children.slice(0, nameIndex + 1), { type: 'text', value: ': ' }, ...typeWithDefault(typeNodes)];
 	}
 	return element('div', 'api-param', [node]);
+}
+
+/**
+ * Drops whitespace-only text nodes at both ends. Those between two nodes stay:
+ * they separate `keyof` from the type that follows it.
+ *
+ * @param {MdastNode[]} nodes
+ * @returns {MdastNode[]}
+ */
+function trimBlankEdges(nodes) {
+	const isBlank = (/** @type {MdastNode | undefined} */ node) => node?.type === 'text' && node.value?.trim() === '';
+	let start = 0;
+	let end = nodes.length;
+	while (start < end && isBlank(nodes[start])) {
+		start++;
+	}
+	while (end > start && isBlank(nodes[end - 1])) {
+		end--;
+	}
+	return nodes.slice(start, end);
 }
 
 /**
@@ -336,7 +358,7 @@ function tidyParameter(node) {
 function typeWithDefault(nodes) {
 	const splitIndex = nodes.findIndex(child => child.type === 'text' && child.value?.includes(' = '));
 	if (splitIndex === -1) {
-		return mergeTypeFragments(nodes.filter(child => child.type !== 'text' || child.value?.trim() !== ''));
+		return mergeTypeFragments(trimBlankEdges(nodes));
 	}
 	const text = nodes[splitIndex].value ?? '';
 	const at = text.indexOf(' = ');
@@ -403,7 +425,7 @@ function tidyReturns(heading, content) {
 		return [heading, ...content];
 	}
 	typeLine.children.push({ type: 'text', value: ' — ' }, ...(description.children ?? []));
-	return [heading, typeLine, ...content.slice(2)];
+	return [heading, typeLine];
 }
 
 /**
@@ -426,7 +448,7 @@ function inlineSection(label, content) {
 }
 
 /**
- * Function and type alias pages put Parameters, Returns, Example… at h2:
+ * Function, type alias and variable pages put Parameters, Returns, Example… at h2:
  * gives them a class so they are styled like the h4 of interface members.
  * Type declaration stays big: it has h3 members under it.
  *
@@ -441,7 +463,7 @@ function markSectionHeading(node) {
 
 /**
  * @param {MdastNode[]} nodes
- * @param {boolean} singleMemberPage Function or type alias page.
+ * @param {boolean} singleMemberPage Function, type alias or variable page.
  * @returns {MdastNode[]}
  */
 function transform(nodes, singleMemberPage) {

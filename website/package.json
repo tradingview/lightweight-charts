@@ -11,7 +11,9 @@
     "clear": "docusaurus clear",
     "serve": "node ../scripts/serve-website.mjs",
     "write-translations": "docusaurus write-translations",
-    "write-heading-ids": "docusaurus write-heading-ids"
+    "write-heading-ids": "docusaurus write-heading-ids",
+    "test:plugins": "node --test \"plugins/**/*.test.mjs\"",
+    "check:api-reference": "node --test plugins/remark-api-reference/generated-pages.check.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
