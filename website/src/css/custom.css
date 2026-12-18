@@ -302,3 +302,124 @@ html.theme-switching *::before,
 html.theme-switching *::after {
 	transition: none !important;
 }
+
+/*
+	API reference readability: markup from plugins/remark-api-reference.
+	Generic selectors are scoped by its hidden `.api-reference-page` marker,
+	because production ships one CSS bundle for the whole site.
+*/
+.api-signature {
+	background-color: var(--ifm-code-background);
+	border: 1px solid var(--ifm-color-emphasis-200);
+	border-inline-start: 3px solid var(--ifm-color-primary);
+	border-radius: var(--ifm-code-border-radius);
+	padding: 0.75rem 1rem;
+	margin-block: 1rem;
+	font-family: var(--ifm-font-family-monospace);
+	font-size: var(--ifm-code-font-size);
+	overflow-wrap: anywhere;
+}
+
+.api-signature > p {
+	margin: 0;
+}
+
+/* The block is already code: inner chips would only add noise. */
+.api-signature code,
+.api-type code {
+	background: none;
+	border: none;
+	padding: 0;
+	font-size: inherit;
+}
+
+.api-signature-badges > p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin-block-end: 0.5rem;
+}
+
+.api-badge {
+	font-family: var(--ifm-font-family-base);
+	font-size: 0.7rem;
+	font-weight: var(--ifm-font-weight-bold);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	padding: 0.05rem 0.5rem;
+	border-radius: 1rem;
+	border: 1px solid;
+}
+
+.api-badge-danger {
+	color: var(--ifm-color-danger-contrast-foreground);
+	background-color: var(--ifm-color-danger-contrast-background);
+	border-color: var(--ifm-color-danger-dark);
+}
+
+.api-badge-info {
+	color: var(--ifm-color-info-contrast-foreground);
+	background-color: var(--ifm-color-info-contrast-background);
+	border-color: var(--ifm-color-info-dark);
+}
+
+.api-badge-neutral {
+	color: var(--ifm-color-emphasis-700);
+	background-color: var(--ifm-color-emphasis-100);
+	border-color: var(--ifm-color-emphasis-300);
+}
+
+.api-signature-deprecated {
+	border-inline-start-color: var(--ifm-color-danger);
+}
+
+/* Type expressions merged into one chip: Returns lines and parameter types. */
+.api-type {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: var(--ifm-code-font-size);
+	background-color: var(--ifm-code-background);
+	border-radius: var(--ifm-code-border-radius);
+	padding: var(--ifm-code-padding-vertical) var(--ifm-code-padding-horizontal);
+}
+
+/* Parameter name and type; the description that follows sits closer to it. */
+.api-param > p {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: var(--ifm-code-font-size);
+	margin-block-end: 0.25rem;
+}
+
+/* One-line Default Value, Inherited from, Overrides sections. */
+.api-meta > p {
+	font-size: 0.875rem;
+	color: var(--ifm-color-emphasis-700);
+	margin-block-end: 0.5rem;
+}
+
+.api-meta-label,
+.markdown:has(> .api-reference-page) h4,
+.markdown h2.api-section-heading {
+	font-size: 0.75rem;
+	font-weight: var(--ifm-font-weight-bold);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ifm-color-emphasis-600);
+}
+
+.api-meta-label {
+	margin-inline-end: 0.5rem;
+}
+
+.markdown:has(> .api-reference-page) h4,
+.markdown h2.api-section-heading {
+	margin-block: 1.25rem 0.5rem;
+}
+
+/* More room between members, so each one reads as a unit. */
+.markdown:has(> .api-reference-page) h3 {
+	margin-top: 2rem;
+}
+
+.markdown:has(> .api-reference-page) hr {
+	margin: 2.5rem 0;
+}

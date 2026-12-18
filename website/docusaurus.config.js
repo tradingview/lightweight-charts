@@ -10,6 +10,7 @@ import logger from '@docusaurus/logger';
 
 import versions from './versions.json';
 import { docsMarkdownPlugin } from './plugins/docs-markdown/index.js';
+import { remarkApiReference } from './plugins/remark-api-reference/index.js';
 
 /* Configuration Constants */
 const organizationName = process.env.GITHUB_ORGANIZATION_NAME || 'tradingview';
@@ -288,6 +289,7 @@ const getConfig = async () => {
 					blog: false,
 					docs: {
 						sidebarPath: new URL('./sidebars.js', import.meta.url).pathname,
+						beforeDefaultRemarkPlugins: [remarkApiReference],
 					},
 					theme: {
 						customCss: new URL('./src/css/custom.css', import.meta.url)
