@@ -140,10 +140,9 @@ export class PaneApi<HorzScaleItem> implements IPaneApi<HorzScaleItem> {
 		TPartialOptions extends CustomSeriesPartialOptions = SeriesPartialOptions<TOptions>,
 	>(
 		customPaneView: ICustomSeriesPaneView<HorzScaleItem, TData, TOptions>,
-		options: SeriesPartialOptions<TOptions> = {},
-		paneIndex: number = 0
+		options: SeriesPartialOptions<TOptions> = {}
 	): ISeriesApi<'Custom', HorzScaleItem, TData, TOptions, TPartialOptions> {
-		return this._chartApi.addCustomSeries(customPaneView, options, paneIndex) as ISeriesApi<'Custom', HorzScaleItem, TData, TOptions, TPartialOptions>;
+		return this._chartApi.addCustomSeries(customPaneView, options, this.paneIndex()) as ISeriesApi<'Custom', HorzScaleItem, TData, TOptions, TPartialOptions>;
 	}
 
 	public addSeries<T extends SeriesType>(
