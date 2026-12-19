@@ -70,12 +70,12 @@ export class SeriesApi<
 		this._horzScaleBehavior = horzScaleBehavior;
 		this._chartApi = chartApi;
 		this._paneApiGetter = paneApiGetter;
-		timeScalePointsChanged.set(this, new Delegate<number>());
+		timeScalePointsChanged().set(this, new Delegate<number>());
 	}
 
 	public destroy(): void {
 		this._dataChangedDelegate.destroy();
-		timeScalePointsChanged.delete(this);
+		timeScalePointsChanged().delete(this);
 	}
 
 	public priceFormatter(): IPriceFormatter {

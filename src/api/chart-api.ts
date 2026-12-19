@@ -421,7 +421,7 @@ export class ChartApi<HorzScaleItem> implements IChartApiBase<HorzScaleItem>, Da
 		update.series.forEach((value: SeriesChanges, series: Series<SeriesType>) => {
 			series.setData(value.data, value.info);
 			if (update.timeScale.firstChangedPointIndex !== undefined) {
-				const changes = timeScalePointsChanged.get(this._mapSeriesToApi(series));
+				const changes = timeScalePointsChanged().get(this._mapSeriesToApi(series));
 				if (changes?.hasListeners()) {
 					changes.fire(update.timeScale.firstChangedPointIndex);
 				}

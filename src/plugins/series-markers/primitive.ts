@@ -1,9 +1,10 @@
 import { IChartApiBase } from '../../api/ichart-api';
-import { DataChangedHandler, DataChangedScope, ISeriesApi } from '../../api/iseries-api';
+import { DataChangedHandler, ISeriesApi } from '../../api/iseries-api';
 import { ISeriesPrimitive, SeriesAttachedParameter } from '../../api/iseries-primitive-api';
 import { timeScalePointsChanged } from '../../api/time-scale-points-changed';
 
 import { ensureNotNull } from '../../helpers/assertions';
+import { Delegate } from '../../helpers/delegate';
 import { DeepPartial } from '../../helpers/strict-type-checks';
 
 import { AutoScaleMargins } from '../../model/autoscale-info-impl';
@@ -35,7 +36,6 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 	private _paneView: SeriesMarkersPaneView<HorzScaleItem> | null = null;
 	private _markers: SeriesMarker<HorzScaleItem>[] = [];
 	private _indexedMarkers: InternalSeriesMarker<TimePointIndex>[] = [];
-	private _dataChangedHandler: DataChangedHandler | null = null;
 	private _series: ISeriesApi<SeriesType, HorzScaleItem> | null = null;
 	private _chart: IChartApiBase<HorzScaleItem> | null = null;
 	private _requestUpdate?: () => void;
@@ -44,6 +44,7 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 	private _markersPositions: MarkerPositions | null = null;
 	private _cachedBarSpacing: number | null = null;
 	private _recalculationRequired: boolean = true;
+	private _pointsChanged?: Delegate<number>;
 	private _lastLookupIndex: number = -1;
 	private _options: SeriesMarkersOptions;
 
@@ -57,14 +58,17 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 		this._series = param.series;
 		this._paneView = new SeriesMarkersPaneView(this._series, ensureNotNull(this._chart), this._options);
 		this._requestUpdate = param.requestUpdate;
-		this._dataChangedHandler = (scope: DataChangedScope) => this._onDataChanged(scope);
 		this._series.subscribeDataChanged(this._dataChangedHandler);
-		timeScalePointsChanged.get(param.series)?.subscribe((firstChanged: number) => {
-			// Appending later points cannot move any of the existing markers.
-			if (firstChanged <= this._lastLookupIndex) {
-				this._recalculationRequired = true;
-			}
-		}, this);
+		this._pointsChanged = timeScalePointsChanged().get(param.series);
+		this._pointsChanged?.subscribe(
+			(firstChanged: number) => {
+				// Appending later points cannot move any of the existing markers.
+				if (firstChanged <= this._lastLookupIndex) {
+					this._recalculationRequired = true;
+				}
+			},
+			this
+		);
 		this._recalculationRequired = true;
 		this.requestUpdate();
 	}
@@ -76,15 +80,15 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 	}
 
 	public detached(): void {
-		if (this._series && this._dataChangedHandler) {
+		if (this._series) {
 			this._series.unsubscribeDataChanged(this._dataChangedHandler);
-			timeScalePointsChanged.get(this._series)?.unsubscribeAll(this);
+			this._pointsChanged?.unsubscribeAll(this);
+			this._pointsChanged = undefined;
 		}
 
 		this._chart = null;
 		this._series = null;
 		this._paneView = null;
-		this._dataChangedHandler = null;
 	}
 
 	public setMarkers(markers: SeriesMarker<HorzScaleItem>[]): void {
@@ -239,7 +243,7 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 		});
 		// A series from another copy of the library cannot notify this module.
 		// In that case, resolve the markers on every view update.
-		this._recalculationRequired = !timeScalePointsChanged.has(this._series);
+		this._recalculationRequired = !this._pointsChanged;
 	}
 
 	private _updateAllViews(updateType?: UpdateType): void {
@@ -251,9 +255,8 @@ export class SeriesMarkersPrimitive<HorzScaleItem> implements ISeriesPrimitive<H
 		}
 	}
 
-	private _onDataChanged(scope: DataChangedScope): void {
+	private readonly _dataChangedHandler: DataChangedHandler = () => {
 		this._recalculationRequired = true;
 		this.requestUpdate();
-	}
+	};
 }
-
