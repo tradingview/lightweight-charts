@@ -37,6 +37,7 @@ import { BarsInfo, DataChangedHandler, DataChangedScope, ISeriesApi } from './is
 import { ISeriesPrimitive } from './iseries-primitive-api';
 import { priceLineOptionsDefaults } from './options/price-line-options-defaults';
 import { PriceLine } from './price-line-api';
+import { timeScalePointsChanged } from './time-scale-points-changed';
 
 export class SeriesApi<
 	TSeriesType extends SeriesType,
@@ -69,10 +70,12 @@ export class SeriesApi<
 		this._horzScaleBehavior = horzScaleBehavior;
 		this._chartApi = chartApi;
 		this._paneApiGetter = paneApiGetter;
+		timeScalePointsChanged.set(this, new Delegate<number>());
 	}
 
 	public destroy(): void {
 		this._dataChangedDelegate.destroy();
+		timeScalePointsChanged.delete(this);
 	}
 
 	public priceFormatter(): IPriceFormatter {

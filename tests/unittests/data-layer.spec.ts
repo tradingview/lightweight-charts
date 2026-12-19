@@ -1372,6 +1372,7 @@ describe('DataLayer', () => {
 			expect(updateResponse2.timeScale.baseIndex).to.equal(1);
 			expect(updateResponse2.timeScale.points).not.to.be.equal(undefined);
 			expect(updateResponse2.timeScale.points).to.have.length(2);
+			expect(updateResponse2.timeScale.firstChangedPointIndex).to.equal(0);
 			const points2 = updateResponse2.timeScale.points as InternalTimeScalePoint[];
 			expect(points2[0].time).to.deep.equal({ timestamp: 2000 });
 			expect(points2[1].time).to.deep.equal({ timestamp: 3000 });

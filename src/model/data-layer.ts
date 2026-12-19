@@ -350,6 +350,7 @@ export class DataLayer<HorzScaleItem> {
 			this._seriesLastTimePoint.set(series, seriesData[seriesData.length - 1].time);
 		}
 
+		let firstChangedPointIndex = this._sortedTimePoints.length - 1;
 		for (const data of poppedData) {
 			const pointData = this._pointDataByTimePoint.get(this._horzScaleBehavior.key(data.time));
 
@@ -367,6 +368,7 @@ export class DataLayer<HorzScaleItem> {
 			// timescale point and update the indices.
 			this._pointDataByTimePoint.delete(this._horzScaleBehavior.key(pointData.timePoint));
 
+			firstChangedPointIndex = Math.min(firstChangedPointIndex, pointData.index);
 			(this._sortedTimePoints as InternalTimeScalePoint[]).splice(pointData.index, 1);
 
 			for (let index = pointData.index; index < this._sortedTimePoints.length; ++index) {
@@ -379,7 +381,7 @@ export class DataLayer<HorzScaleItem> {
 			lastBarUpdatedOrNewBarsAddedToTheRight: false,
 		};
 
-		return [poppedData, this._getUpdateResponse(series, this._sortedTimePoints.length - 1, info)];
+		return [poppedData, this._getUpdateResponse(series, firstChangedPointIndex, info)];
 	}
 
 	private _updateLastSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow): void {
