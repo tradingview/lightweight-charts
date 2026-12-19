@@ -381,6 +381,7 @@ export class TimeScale<HorzScaleItem> implements ITimeScale {
 	}
 
 	public applyOptions(options: DeepPartial<HorzScaleOptions>): void {
+		const prevIgnoreWhitespaceIndices = this._options.ignoreWhitespaceIndices;
 		merge(this._options, options);
 
 		if (this._options.fixLeftEdge) {
@@ -408,7 +409,7 @@ export class TimeScale<HorzScaleItem> implements ITimeScale {
 			this._model.setBarSpacing(options.barSpacing ?? this._barSpacing);
 		}
 
-		if (options.ignoreWhitespaceIndices !== undefined && options.ignoreWhitespaceIndices !== this._options.ignoreWhitespaceIndices) {
+		if (this._options.ignoreWhitespaceIndices !== prevIgnoreWhitespaceIndices) {
 			this.recalculateIndicesWithData();
 		}
 
