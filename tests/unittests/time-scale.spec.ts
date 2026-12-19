@@ -107,6 +107,31 @@ describe('TimeScale', () => {
 		expect(logicalRange?.right()).to.be.equal(1);
 	});
 
+	describe('applyOptions', () => {
+		function timeScaleWithWhitespace(withDataIndices: number[]): TimeScale<Time> {
+			const model = {
+				recalculateAllPanes: () => {},
+				lightUpdate: () => {},
+				serieses: () => [{ fulfilledIndices: () => withDataIndices }],
+			} as unknown as ChartModel<Time>;
+			return new TimeScale<Time>(model, { ...timeScaleOptionsDefaults, barSpacing: 10, rightOffset: 0 }, fakeLocalizationOptions, behavior);
+		}
+
+		it('should start ignoring whitespace indices when ignoreWhitespaceIndices is turned on after the data was set', () => {
+			const ts = timeScaleWithWhitespace([0, 4, 9]);
+			ts.setWidth(100);
+			ts.update(...tsUpdate(9));
+			ts.setBaseIndex(9 as TimePointIndex);
+			// the option is still off here, so no indices with data are collected
+			ts.recalculateIndicesWithData();
+
+			ts.applyOptions({ ignoreWhitespaceIndices: true });
+
+			// index 5 is a whitespace, the nearest index with data is 4
+			expect(ts.coordinateToIndex(ts.indexToCoordinate(5 as TimePointIndex), true)).to.be.equal(4);
+		});
+	});
+
 	describe('timeToIndex', () => {
 		it('should return index for time on scale', () => {
 			const ts = new TimeScale<Time>(chartModelMock(), timeScaleOptionsDefaults, fakeLocalizationOptions, behavior);
