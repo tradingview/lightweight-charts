@@ -44,6 +44,7 @@ import { PaneApi } from './pane-api';
 import { PriceScaleApi } from './price-scale-api';
 import { SeriesApi } from './series-api';
 import { TimeScaleApi } from './time-scale-api';
+import { timeScalePointsChanged } from './time-scale-points-changed';
 
 function patchPriceFormat(priceFormat?: DeepPartial<PriceFormat>): void {
 	if (priceFormat === undefined || priceFormat.type === 'custom') {
@@ -417,8 +418,15 @@ export class ChartApi<HorzScaleItem> implements IChartApiBase<HorzScaleItem>, Da
 			series.invalidatePaneViewData();
 		}
 		model.updateTimeScale(update.timeScale.baseIndex, update.timeScale.points, update.timeScale.firstChangedPointIndex);
-		update.series.forEach((value: SeriesChanges, series: Series<SeriesType>) => series.setData(value.data, value.info));
-
+		update.series.forEach((value: SeriesChanges, series: Series<SeriesType>) => {
+			series.setData(value.data, value.info);
+			if (update.timeScale.firstChangedPointIndex !== undefined) {
+				const changes = timeScalePointsChanged().get(this._mapSeriesToApi(series));
+				if (changes?.hasListeners()) {
+					changes.fire(update.timeScale.firstChangedPointIndex);
+				}
+			}
+		});
 		model.timeScale().recalculateIndicesWithData();
 		model.recalculateAllPanes();
 	}

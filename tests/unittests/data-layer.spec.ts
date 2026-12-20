@@ -1338,6 +1338,19 @@ describe('DataLayer', () => {
 			expect(updateResponse5.timeScale.baseIndex).to.equal(0);
 		});
 
+		it('keeps the year boundary when another series pops the first point of the year', () => {
+			const dataLayer = new DataLayer<Time>(behavior);
+			const main = createSeriesMock('Line');
+			const sibling = createSeriesMock('Line');
+			dataLayer.setSeriesData(main, ['2024-12-31', '2025-01-02', '2025-01-03'].map(dataItemAt));
+			dataLayer.setSeriesData(sibling, [dataItemAt('2025-01-01')]);
+
+			const [, update] = dataLayer.popSeriesData(sibling, 1);
+			const points = ensureDefined(update.timeScale.points);
+			expect(points[1].originalTime).to.equal('2025-01-02');
+			expect(points[1].timeWeight).to.equal(70); // Year
+		});
+
 		it('popping data when there are multiple series should update the timescale correctly', () => {
 			const dataLayer = new DataLayer<Time>(behavior);
 			const series1 = createSeriesMock('Candlestick');
@@ -1372,6 +1385,7 @@ describe('DataLayer', () => {
 			expect(updateResponse2.timeScale.baseIndex).to.equal(1);
 			expect(updateResponse2.timeScale.points).not.to.be.equal(undefined);
 			expect(updateResponse2.timeScale.points).to.have.length(2);
+			expect(updateResponse2.timeScale.firstChangedPointIndex).to.equal(0);
 			const points2 = updateResponse2.timeScale.points as InternalTimeScalePoint[];
 			expect(points2[0].time).to.deep.equal({ timestamp: 2000 });
 			expect(points2[1].time).to.deep.equal({ timestamp: 3000 });
