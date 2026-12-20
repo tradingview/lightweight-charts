@@ -350,7 +350,8 @@ export class DataLayer<HorzScaleItem> {
 			this._seriesLastTimePoint.set(series, seriesData[seriesData.length - 1].time);
 		}
 
-		let firstChangedPointIndex = this._sortedTimePoints.length - 1;
+		const oldLength = this._sortedTimePoints.length;
+		let firstChangedPointIndex = oldLength - 1;
 		for (const data of poppedData) {
 			const pointData = this._pointDataByTimePoint.get(this._horzScaleBehavior.key(data.time));
 
@@ -374,6 +375,10 @@ export class DataLayer<HorzScaleItem> {
 			for (let index = pointData.index; index < this._sortedTimePoints.length; ++index) {
 				assignIndexToPointData(this._sortedTimePoints[index].pointData, index);
 			}
+		}
+
+		if (oldLength !== this._sortedTimePoints.length && firstChangedPointIndex < this._sortedTimePoints.length) {
+			this._horzScaleBehavior.fillWeightsForPoints(this._sortedTimePoints, firstChangedPointIndex);
 		}
 
 		const info: SeriesUpdateInfo = {
