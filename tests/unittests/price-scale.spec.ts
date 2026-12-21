@@ -17,6 +17,28 @@ describe('PriceScale', () => {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const fakeLocalizationOptions: LocalizationOptions<Time> = {} as any;
 
+	it('keeps the scroll snapshot when a concurrent scale gesture is ignored', () => {
+		const priceScale = new PriceScale(
+			'right',
+			{ ...priceScaleOptionsDefaults, autoScale: false, scaleMargins: { top: 0, bottom: 0 } },
+			layoutOptionsDefaults,
+			fakeLocalizationOptions,
+			new ColorParser([], new Map())
+		);
+		priceScale.setHeight(101);
+		priceScale.setPriceRange(new PriceRangeImpl(100, 200));
+
+		priceScale.startScroll(10);
+		priceScale.scrollTo(15);
+		priceScale.startScale(40);
+		priceScale.endScale();
+		priceScale.scrollTo(20);
+		priceScale.endScroll();
+
+		expect(priceScale.priceRange()?.minValue()).to.equal(110);
+		expect(priceScale.priceRange()?.maxValue()).to.equal(210);
+	});
+
 	it('visible range with normal and logarithmic mode', () => {
 		const priceScaleId = '0';
 		const priceScale = new PriceScale(

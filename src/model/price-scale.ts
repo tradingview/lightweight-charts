@@ -727,6 +727,10 @@ export class PriceScale {
 			return;
 		}
 
+		if (this._scaleStartPoint === null) {
+			return;
+		}
+
 		this._scaleStartPoint = null;
 		this._priceRangeSnapshot = null;
 	}
