@@ -411,6 +411,12 @@ export class MouseEventHandler implements IDestroyable {
 			this._unsubscribeRootTouchEvents = null;
 		}
 
+		if (touchEndEvent.type === 'touchcancel') {
+			// the browser has taken this touch over, so it cannot be a tap
+			this._cancelTap = true;
+			this._resetTapTimeout();
+		}
+
 		const compatEvent = this._makeCompatEvent(touchEndEvent, touch);
 		this._processTouchEvent(compatEvent, this._handler.touchEndEvent);
 		++this._tapCount;
@@ -531,10 +537,13 @@ export class MouseEventHandler implements IDestroyable {
 			this._unsubscribeRootTouchEvents = () => {
 				rootElement.removeEventListener('touchmove', boundTouchMoveWithDownHandler);
 				rootElement.removeEventListener('touchend', boundTouchEndHandler);
+				rootElement.removeEventListener('touchcancel', boundTouchEndHandler);
 			};
 
 			rootElement.addEventListener('touchmove', boundTouchMoveWithDownHandler, { passive: false });
 			rootElement.addEventListener('touchend', boundTouchEndHandler, { passive: false });
+			// there is no touchend event for a cancelled touch
+			rootElement.addEventListener('touchcancel', boundTouchEndHandler);
 
 			this._clearLongTapTimeout();
 			this._longTapTimeoutId = setTimeout(this._longTapHandler.bind(this, downEvent), Delay.LongTap);
