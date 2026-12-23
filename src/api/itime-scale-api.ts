@@ -20,9 +20,23 @@ export type SizeChangeEventHandler = (width: number, height: number) => void;
 /** Interface to chart time scale */
 export interface ITimeScaleApi<HorzScaleItem> {
 	/**
-	 * Return the distance from the right edge of the time scale to the lastest bar of the series measured in bars.
+	 * Return the distance from the right edge to the time scale base, measured in bars.
 	 */
 	scrollPosition(): number;
+
+	/**
+	 * Anchor the right offset to the later of the last populated bar across all series and an exact time on the axis.
+	 * This creates no points or prices. A missing time is ignored until it appears. The anchor persists across updates.
+	 * To allow scrolling through all trailing whitespace, pass the final time on the axis.
+	 *
+	 * @param time - Axis time or `null` to restore the last populated bar.
+	 * @example
+	 * ```js
+	 * chart.timeScale().setBaseTime('2025-06-30');
+	 * chart.timeScale().setBaseTime(null);
+	 * ```
+	 */
+	setBaseTime(time: HorzScaleItem | null): void;
 
 	/**
 	 * Scrolls the chart to the specified position.

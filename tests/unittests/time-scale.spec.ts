@@ -2,6 +2,7 @@
 import { expect } from 'chai';
 import { describe, it, mock } from 'node:test';
 
+import { chartOptionsDefaults } from '../../src/api/options/chart-options-defaults';
 import { timeScaleOptionsDefaults } from '../../src/api/options/time-scale-options-defaults';
 import { ChartModel } from '../../src/model/chart-model';
 import { Coordinate } from '../../src/model/coordinate';
@@ -33,6 +34,77 @@ function tsUpdate(to: number): Parameters<TimeScale<Time>['update']> {
 }
 
 const behavior = new HorzScaleBehaviorTime();
+
+describe('Time scale base time', () => {
+	const lastPrice = 99 as TimePointIndex;
+	const peer = 105 as TimePointIndex;
+	const lastSlot = 110;
+	const time = (index: number): InternalHorzScaleItem => behavior.convertHorzItemToInternal(index as UTCTimestamp);
+
+	function createModel(follow: boolean = true): ChartModel<Time> {
+		const options = chartOptionsDefaults<Time>();
+		options.timeScale = { ...options.timeScale, shiftVisibleRangeOnNewBar: follow, rightOffset: 0 };
+		const model = new ChartModel<Time>(() => {}, options, behavior);
+		model.timeScale().setWidth(300);
+		model.updateTimeScale(lastPrice, ...tsUpdate(lastSlot));
+		return model;
+	}
+
+	it('leaves trailing blanks alone by default and requires an exact match', () => {
+		const model = createModel();
+		const scale = model.timeScale();
+		expect(scale.baseIndex()).to.equal(lastPrice);
+		model.setBaseTime(time(peer + 0.5));
+		expect(scale.baseIndex()).to.equal(lastPrice);
+		model.setBaseTime(time(peer));
+		expect(scale.baseIndex()).to.equal(peer);
+		expect(scale.rightOffset()).to.equal(0);
+		model.updateTimeScale(lastPrice);
+		expect(scale.baseIndex()).to.equal(peer);
+		model.updateTimeScale(lastSlot as TimePointIndex);
+		expect(scale.baseIndex()).to.equal(lastSlot);
+		model.updateTimeScale(lastPrice);
+		expect(scale.baseIndex()).to.equal(peer);
+		model.setBaseTime(null);
+		expect(scale.baseIndex()).to.equal(lastPrice);
+	});
+
+	it('resolves the requested time again after an empty axis and a prepend', () => {
+		const model = createModel();
+		model.updateTimeScale(null, [], 0);
+		model.setBaseTime(time(peer));
+		expect(model.timeScale().isEmpty()).to.equal(true);
+		model.updateTimeScale(lastPrice, ...tsUpdate(lastPrice));
+		expect(model.timeScale().baseIndex()).to.equal(lastPrice);
+		model.updateTimeScale(lastPrice, ...tsUpdate(lastSlot));
+		expect(model.timeScale().baseIndex()).to.equal(peer);
+		const [slots] = tsUpdate(lastSlot);
+		model.updateTimeScale(lastPrice + 1 as TimePointIndex, [{ ...slots[0], time: time(-1) }, ...slots], 0);
+		expect(model.timeScale().baseIndex()).to.equal(peer + 1);
+	});
+
+	it('keeps history stationary on attach, move and detach, including at the left limit', () => {
+		const model = createModel();
+		const scale = model.timeScale();
+		for (const offset of [-1, -30, -lastSlot]) {
+			scale.setRightOffset(offset);
+			const right = scale.baseIndex() + scale.rightOffset();
+			for (const anchor of [time(peer), time(lastSlot), time(peer), null]) {
+				model.setBaseTime(anchor);
+				expect(scale.baseIndex() + scale.rightOffset()).to.equal(right);
+			}
+		}
+	});
+
+	it('honors disabled follow and the default whitespace replacement policy', () => {
+		const model = createModel(false);
+		model.setBaseTime(time(peer));
+		expect(model.timeScale().rightOffset()).to.equal(lastPrice - peer);
+		const ordinary = createModel();
+		ordinary.updateTimeScale(peer);
+		expect(ordinary.timeScale().rightOffset()).to.equal(lastPrice - peer);
+	});
+});
 
 describe('TimeScale', () => {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any

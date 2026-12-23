@@ -740,12 +740,20 @@ export class TimeScale<HorzScaleItem> implements ITimeScale {
 		this.setRightOffset(newOffset);
 	}
 
-	public setBaseIndex(baseIndex: TimePointIndex | null): void {
+	public setBaseIndex(baseIndex: TimePointIndex | null, compensation: number = 0): void {
 		this._visibleRangeInvalidated = true;
 		this._baseIndexOrNull = baseIndex;
-		this._correctOffset();
+		// A retreating base must shift before clamping at the oldest visible bar.
+		if (compensation < 0) {
+			this.shiftRightOffset(compensation);
+		} else {
+			this._correctOffset();
+		}
 
 		this._doFixLeftEdge();
+		if (compensation > 0) {
+			this.shiftRightOffset(compensation);
+		}
 	}
 
 	/**
