@@ -506,6 +506,9 @@ export class ChartModel<HorzScaleItem> implements IDestroyable, IChartModelBase 
 	private readonly _rendererOptionsProvider: PriceAxisRendererOptionsProvider;
 
 	private readonly _timeScale: TimeScale<HorzScaleItem>;
+	private _dataBaseIndex: TimePointIndex | null = null;
+	private _baseTime: InternalHorzScaleItem | null = null;
+	private _baseTimeIndex: TimePointIndex | null = null;
 	private _timeScaleAnimation: ITimeScaleAnimation | null = null;
 	private readonly _panes: Pane[] = [];
 	private readonly _crosshair: Crosshair;
@@ -963,36 +966,41 @@ export class ChartModel<HorzScaleItem> implements IDestroyable, IChartModelBase 
 		this._crosshair.updateAllViews();
 	}
 
-	public updateTimeScale(newBaseIndex: TimePointIndex | null, newPoints?: readonly TimeScalePoint[], firstChangedPointIndex?: number): void {
+	public setBaseTime(time: InternalHorzScaleItem | null): void {
+		this._baseTime = time;
+		this._baseTimeIndex = time === null ? null : this._timeScale.timeToIndex(time, false);
+		this.updateTimeScale(this._dataBaseIndex);
+		this.recalculateAllPanes();
+		this.lightUpdate();
+	}
+
+	public updateTimeScale(dataBaseIndex: TimePointIndex | null, newPoints?: readonly TimeScalePoint[], firstChangedPointIndex?: number): void {
 		const oldFirstTime = this._timeScale.indexToTime(0 as TimePointIndex);
 
 		if (newPoints !== undefined && firstChangedPointIndex !== undefined) {
 			this._timeScale.update(newPoints, firstChangedPointIndex);
+			// A prepend can renumber the anchor. Price-only updates reuse its index.
+			if (this._baseTime !== null) {
+				this._baseTimeIndex = this._timeScale.timeToIndex(this._baseTime, false);
+			}
 		}
 
 		const newFirstTime = this._timeScale.indexToTime(0 as TimePointIndex);
 
 		const currentBaseIndex = this._timeScale.baseIndex();
+		const wasAnchored = this._dataBaseIndex !== null && currentBaseIndex > this._dataBaseIndex;
+		this._dataBaseIndex = dataBaseIndex;
+		const newBaseIndex = this._effectiveBaseIndex();
 		const visibleBars = this._timeScale.visibleStrictRange();
 
-		// if time scale cannot return current visible bars range (e.g. time scale has zero-width)
-		// then we do not need to update right offset to shift visible bars range to have the same right offset as we have before new bar
-		// (and actually we cannot)
-		if (visibleBars !== null && oldFirstTime !== null && newFirstTime !== null) {
-			const isLastSeriesBarVisible = visibleBars.contains(currentBaseIndex);
-			const isLeftBarShiftToLeft = this._horzScaleBehavior.key(oldFirstTime) > this._horzScaleBehavior.key(newFirstTime);
-			const isSeriesPointsAdded = newBaseIndex !== null && newBaseIndex > currentBaseIndex;
-			const isSeriesPointsAddedToRight = isSeriesPointsAdded && !isLeftBarShiftToLeft;
-
-			const allowShiftWhenReplacingWhitespace = this._timeScale.options().allowShiftVisibleRangeOnWhitespaceReplacement;
-			const replacedExistingWhitespace = firstChangedPointIndex === undefined;
-			const needShiftVisibleRangeOnNewBar = isLastSeriesBarVisible && (!replacedExistingWhitespace || allowShiftWhenReplacingWhitespace) && this._timeScale.options().shiftVisibleRangeOnNewBar;
-			if (isSeriesPointsAddedToRight && !needShiftVisibleRangeOnNewBar) {
-				// keep the visible range in place: apply the new base index first so that the shifted offset is clamped against it,
-				// then shift everything that holds an absolute right offset (the time scale, its scroll gesture snapshot and a running animation)
-				const delta = newBaseIndex - currentBaseIndex;
-				this._timeScale.setBaseIndex(newBaseIndex);
-				this._timeScale.shiftRightOffset(delta);
+		// A prepend renumbers existing bars. Keep the offset so the view stays on the same dates.
+		if (visibleBars !== null && newBaseIndex !== null && oldFirstTime !== null && newFirstTime !== null &&
+			this._horzScaleBehavior.key(oldFirstTime) <= this._horzScaleBehavior.key(newFirstTime)) {
+			const delta = newBaseIndex - currentBaseIndex;
+			const replacingWhitespace = firstChangedPointIndex === undefined && newBaseIndex === dataBaseIndex;
+			if (this._shouldKeepView(delta, visibleBars.contains(currentBaseIndex), wasAnchored, replacingWhitespace)) {
+				// Compensate the viewport, active drag and running animation together.
+				this._timeScale.setBaseIndex(newBaseIndex, delta);
 				this._shiftTimeScaleAnimation(delta);
 				return;
 			}
@@ -1301,6 +1309,20 @@ export class ChartModel<HorzScaleItem> implements IDestroyable, IChartModelBase 
 		}
 
 		return false;
+	}
+
+	private _effectiveBaseIndex(): TimePointIndex | null {
+		const data = this._dataBaseIndex;
+		const anchor = this._baseTimeIndex;
+		return data !== null && anchor !== null && anchor > data ? anchor : data;
+	}
+
+	private _shouldKeepView(delta: number, visible: boolean, wasAnchored: boolean, replacingWhitespace: boolean): boolean {
+		if (delta <= 0) {
+			return delta < 0 && wasAnchored && !visible;
+		}
+		const options = this._timeScale.options();
+		return !visible || !options.shiftVisibleRangeOnNewBar || (replacingWhitespace && !options.allowShiftVisibleRangeOnWhitespaceReplacement);
 	}
 
 	private _shiftTimeScaleAnimation(delta: number): void {

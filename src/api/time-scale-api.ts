@@ -57,6 +57,10 @@ export class TimeScaleApi<HorzScaleItem> implements ITimeScaleApi<HorzScaleItem>
 		return this._timeScale.rightOffset();
 	}
 
+	public setBaseTime(time: HorzScaleItem | null): void {
+		this._model.setBaseTime(time === null ? null : this._horzScaleBehavior.convertHorzItemToInternal(time));
+	}
+
 	public scrollToPosition(position: number, animated: boolean): void {
 		if (!animated) {
 			this._model.setRightOffset(position);

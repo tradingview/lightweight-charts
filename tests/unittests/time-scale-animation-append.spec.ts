@@ -57,6 +57,22 @@ describe('TimeScale animated scroll while bars are appended', () => {
 		};
 	}
 
+	it('preserves an animated historical view when a time anchor is cleared', () => {
+		const { model, animation } = createModelWithAnimationSpy();
+		const scale = model.timeScale();
+		const slots = points(550);
+		model.updateTimeScale(499 as TimePointIndex, slots, 500);
+		model.setBaseTime(slots[540].time);
+		scale.setRightOffset(-200);
+		scale.scrollToOffsetAnimated(0, 400);
+		now += 100;
+		scale.setRightOffset(animation().getPosition(now));
+		const right = scale.baseIndex() + scale.rightOffset();
+		model.setBaseTime(null);
+		expect(scale.baseIndex() + animation().getPosition(now)).to.be.closeTo(right, 0.01);
+		expect(animation().getPosition(1400)).to.equal(0);
+	});
+
 	it('keeps the view in place when bars are appended mid-animation and still finishes at the target', () => {
 		const { model, animation } = createModelWithAnimationSpy();
 		const timeScale = model.timeScale();
