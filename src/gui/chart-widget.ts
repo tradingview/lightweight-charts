@@ -123,8 +123,8 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		// however respect options if installing resize observer failed
 		if (usedObserver || width === 0 || height === 0) {
 			const containerRect = container.getBoundingClientRect();
-			width = width || containerRect.width;
-			height = height || containerRect.height;
+			width = width || layoutLength(containerRect.width, container.offsetWidth);
+			height = height || layoutLength(containerRect.height, container.offsetHeight);
 		}
 
 		// BEWARE: resize must be called BEFORE _syncGuiWithModel (in constructor only)
@@ -956,4 +956,13 @@ function disableSelection(element: HTMLElement): void {
 
 function shouldSubscribeMouseWheel<HorzScaleItem>(options: ChartOptionsInternal<HorzScaleItem>): boolean {
 	return Boolean(options['handleScroll'].mouseWheel || options['handleScale'].mouseWheel);
+}
+
+/**
+ * The size from `getBoundingClientRect` includes CSS transforms, but the chart needs the layout size
+ * (this is what the resize observer reports). `offsetWidth`/`offsetHeight` ignore transforms but they are rounded,
+ * so they are used only if the size is actually transformed.
+ */
+function layoutLength(rectLength: number, offsetLength: number): number {
+	return Math.abs(rectLength - offsetLength) < 1 ? rectLength : offsetLength;
 }
