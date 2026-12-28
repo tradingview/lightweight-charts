@@ -151,6 +151,9 @@ export class DataLayer<HorzScaleItem> {
 	}
 
 	public setSeriesData<TSeriesType extends SeriesType>(series: Series<TSeriesType>, data: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType][]): DataUpdateResponse {
+		// callbacks of a custom series may throw, so create all the rows before changing anything in the data layer
+		const seriesRows = this._createSeriesRows(series, data);
+
 		let needCleanupPoints = this._pointDataByTimePoint.size !== 0;
 
 		let isTimeScaleAffected = false;
@@ -175,34 +178,19 @@ export class DataLayer<HorzScaleItem> {
 			}
 		}
 
-		let seriesRows: (SeriesPlotRow<TSeriesType> | WhitespacePlotRow)[] = [];
+		for (const row of seriesRows) {
+			const horzItemKey = this._horzScaleBehavior.key(row.time);
 
-		if (data.length !== 0) {
-			const originalTimes = data.map((d: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType]) => d.time);
+			let timePointData = this._pointDataByTimePoint.get(horzItemKey);
+			if (timePointData === undefined) {
+				// the indexes will be sync later
+				timePointData = createEmptyTimePointData(row.time);
+				this._pointDataByTimePoint.set(horzItemKey, timePointData);
+				isTimeScaleAffected = true;
+			}
 
-			const timeConverter = this._horzScaleBehavior.createConverterToInternalObj(data);
-
-			const createPlotRow = getSeriesPlotRowCreator<TSeriesType, HorzScaleItem>(series.seriesType());
-			const dataToPlotRow = series.customSeriesPlotValuesBuilder();
-			const customWhitespaceChecker = series.customSeriesWhitespaceCheck<HorzScaleItem>();
-
-			seriesRows = data.map((item: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType], index: number) => {
-				const time = timeConverter(item.time);
-
-				const horzItemKey = this._horzScaleBehavior.key(time);
-
-				let timePointData = this._pointDataByTimePoint.get(horzItemKey);
-				if (timePointData === undefined) {
-					// the indexes will be sync later
-					timePointData = createEmptyTimePointData(time);
-					this._pointDataByTimePoint.set(horzItemKey, timePointData);
-					isTimeScaleAffected = true;
-				}
-
-				const row = createPlotRow(time, timePointData.index, item, originalTimes[index], dataToPlotRow, customWhitespaceChecker);
-				timePointData.mapping.set(series, row);
-				return row;
-			});
+			row.index = timePointData.index;
+			timePointData.mapping.set(series, row);
 		}
 
 		if (needCleanupPoints) {
@@ -277,13 +265,17 @@ export class DataLayer<HorzScaleItem> {
 		if (pointDataAtTime === undefined) {
 			// the indexes will be sync later
 			pointDataAtTime = createEmptyTimePointData(time);
-			this._pointDataByTimePoint.set(this._horzScaleBehavior.key(time), pointDataAtTime);
 		}
 
 		const createPlotRow = getSeriesPlotRowCreator<SeriesType, HorzScaleItem>(series.seriesType());
 		const dataToPlotRow = series.customSeriesPlotValuesBuilder();
 		const customWhitespaceChecker = series.customSeriesWhitespaceCheck<HorzScaleItem>();
 		const plotRow = createPlotRow(time, pointDataAtTime.index, data, extendedData.originalTime, dataToPlotRow, customWhitespaceChecker);
+
+		// callbacks of a custom series may throw, so add the new point only after its row is created
+		if (affectsTimeScale) {
+			this._pointDataByTimePoint.set(this._horzScaleBehavior.key(time), pointDataAtTime);
+		}
 
 		// For efficient conflation updates, check if this is just updating the last bar
 		const isLastBarUpdate = !historicalUpdate &&
@@ -380,6 +372,25 @@ export class DataLayer<HorzScaleItem> {
 		};
 
 		return [poppedData, this._getUpdateResponse(series, this._sortedTimePoints.length - 1, info)];
+	}
+
+	private _createSeriesRows<TSeriesType extends SeriesType>(series: Series<TSeriesType>, data: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType][]): Mutable<SeriesPlotRow<TSeriesType> | WhitespacePlotRow>[] {
+		if (data.length === 0) {
+			return [];
+		}
+
+		const originalTimes = data.map((d: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType]) => d.time);
+
+		const timeConverter = this._horzScaleBehavior.createConverterToInternalObj(data);
+
+		const createPlotRow = getSeriesPlotRowCreator<TSeriesType, HorzScaleItem>(series.seriesType());
+		const dataToPlotRow = series.customSeriesPlotValuesBuilder();
+		const customWhitespaceChecker = series.customSeriesWhitespaceCheck<HorzScaleItem>();
+
+		return data.map((item: SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType], index: number) =>
+			// the indexes are set when the rows are added to the time points
+			createPlotRow(timeConverter(item.time), 0 as TimePointIndex, item, originalTimes[index], dataToPlotRow, customWhitespaceChecker)
+		);
 	}
 
 	private _updateLastSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow): void {
