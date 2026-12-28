@@ -158,21 +158,23 @@ export function calculateCorrelationIndicatorValues<
 			return whitespaceData;
 		}
 
-		// Pearson correlation calculation
-		const n = length;
-		const sumX = primaryWindow.reduce((a, b) => a + b, 0);
-		const sumY = secondaryWindow.reduce((a, b) => a + b, 0);
-		const sumXY = primaryWindow.reduce(
-			(a, b, idx) => a + b * secondaryWindow[idx],
-			0
-		);
-		const sumX2 = primaryWindow.reduce((a, b) => a + b * b, 0);
-		const sumY2 = secondaryWindow.reduce((a, b) => a + b * b, 0);
-
-		const numerator = n * sumXY - sumX * sumY;
-		const denominator = Math.sqrt(
-			(n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY)
-		);
+		// Center the changes from each window's first value. Subtracting
+		// large, nearly equal sums of squares can lose the entire variance.
+		const firstX = primaryWindow[0];
+		const firstY = secondaryWindow[0];
+		const meanX = primaryWindow.reduce((sum, x) => sum + (x - firstX), 0) / length;
+		const meanY = secondaryWindow.reduce((sum, y) => sum + (y - firstY), 0) / length;
+		let numerator = 0;
+		let sumX2 = 0;
+		let sumY2 = 0;
+		for (let i = 0; i < length; i++) {
+			const x = primaryWindow[i] - firstX - meanX;
+			const y = secondaryWindow[i] - firstY - meanY;
+			numerator += x * y;
+			sumX2 += x * x;
+			sumY2 += y * y;
+		}
+		const denominator = Math.sqrt(sumX2) * Math.sqrt(sumY2);
 
 		let correlation: number;
 		if (denominator === 0) {
