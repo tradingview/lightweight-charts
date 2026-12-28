@@ -2,6 +2,7 @@ import { BitmapCoordinatesRenderingScope, CanvasRenderingTarget2D } from 'fancy-
 
 import { ensureNever } from '../../helpers/assertions';
 import { makeFont } from '../../helpers/make-font';
+import { clamp } from '../../helpers/mathex';
 
 import { Coordinate } from '../../model/coordinate';
 import { IPrimitivePaneRenderer, PrimitiveHoveredItem } from '../../model/ipane-primitive';
@@ -98,7 +99,7 @@ export class SeriesMarkersRenderer implements IPrimitivePaneRenderer {
 		});
 	}
 
-	protected _drawImpl({ context: ctx, horizontalPixelRatio, verticalPixelRatio }: BitmapCoordinatesRenderingScope): void {
+	protected _drawImpl({ context: ctx, horizontalPixelRatio, verticalPixelRatio, mediaSize }: BitmapCoordinatesRenderingScope): void {
 		if (this._data === null || this._data.visibleRange === null) {
 			return;
 		}
@@ -110,7 +111,12 @@ export class SeriesMarkersRenderer implements IPrimitivePaneRenderer {
 			if (item.text !== undefined) {
 				item.text.width = this._textWidthCache.measureText(ctx, item.text.content);
 				item.text.height = this._fontSize;
-				item.text.x = item.x - item.text.width / 2 as Coordinate;
+				let textX = item.x - item.text.width / 2;
+				// The extended range can include markers outside the pane.
+				if (item.x >= 0 && item.x <= mediaSize.width && item.text.width <= mediaSize.width) {
+					textX = clamp(textX, 0, mediaSize.width - item.text.width);
+				}
+				item.text.x = textX as Coordinate;
 			}
 			drawItem(item, ctx, horizontalPixelRatio, verticalPixelRatio);
 		}
