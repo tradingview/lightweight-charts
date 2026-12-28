@@ -14,7 +14,7 @@ import { PlotRowValueIndex } from '../../src/model/plot-data';
 import { PlotList } from '../../src/model/plot-list';
 import { Series } from '../../src/model/series';
 import { SeriesType } from '../../src/model/series-options';
-import { TimePointIndex } from '../../src/model/time-data';
+import { TimePointIndex, TimeScalePoint } from '../../src/model/time-data';
 
 chai.use(chaiExclude);
 
@@ -669,6 +669,83 @@ describe('DataLayer', () => {
 			{ index: 0, time: { timestamp: 1000 } },
 			{ index: 1, time: { timestamp: 3000 } },
 		]);
+	});
+
+	describe('should stay valid when a custom series callback throws gh#2269', () => {
+		const time1 = 1000 as UTCTimestamp;
+		const time2 = 2000 as UTCTimestamp;
+		const time3 = 3000 as UTCTimestamp;
+		const error = 'custom series error';
+
+		function createCustomSeriesMock(callback: 'priceValueBuilder' | 'isWhitespace'): { series: Series<'Custom'>; throwAt: (time: Time | null) => void } {
+			let throwTime: Time | null = null;
+			const throwIfNeeded = (item: LineData<Time>) => {
+				if (item.time === throwTime) {
+					throw new Error(error);
+				}
+			};
+
+			return {
+				series: {
+					...createSeriesMock('Custom'),
+					customSeriesPlotValuesBuilder: () => (item: LineData<Time>) => {
+						if (callback === 'priceValueBuilder') {
+							throwIfNeeded(item);
+						}
+						return [item.value];
+					},
+					customSeriesWhitespaceCheck: () => (item: LineData<Time>) => {
+						if (callback === 'isWhitespace') {
+							throwIfNeeded(item);
+						}
+						return item.value === undefined;
+					},
+				} as unknown as Series<'Custom'>,
+				throwAt: (time: Time | null) => {
+					throwTime = time;
+				},
+			};
+		}
+
+		for (const callback of ['priceValueBuilder', 'isWhitespace'] as const) {
+			it(`update with a new time, error in ${callback}`, () => {
+				const dataLayer = new DataLayer<Time>(behavior);
+				const lineSeries = createSeriesMock();
+				const otherLineSeries = createSeriesMock();
+				const { series, throwAt } = createCustomSeriesMock(callback);
+
+				dataLayer.setSeriesData(otherLineSeries, [dataItemAt(time1)]);
+				dataLayer.setSeriesData(lineSeries, [dataItemAt(time1), dataItemAt(time2)]);
+
+				throwAt(time3);
+				expect(() => dataLayer.updateSeriesData(series, dataItemAt(time3), false)).to.throw(error);
+
+				const updateResult = dataLayer.setSeriesData(lineSeries, [dataItemAt(time1)]);
+				expect(updateResult.timeScale.points?.map((point: TimeScalePoint) => point.originalTime)).to.deep.equal([time1]);
+
+				throwAt(null);
+				const retryResult = dataLayer.updateSeriesData(series, dataItemAt(time3), false);
+				expect(retryResult.timeScale.points?.map((point: TimeScalePoint) => point.originalTime)).to.deep.equal([time1, time3]);
+				expect(retryResult.series.get(series)?.data[0].index).to.be.equal(1);
+			});
+
+			it(`setData, error in ${callback}`, () => {
+				const dataLayer = new DataLayer<Time>(behavior);
+				const lineSeries = createSeriesMock();
+				const { series, throwAt } = createCustomSeriesMock(callback);
+
+				dataLayer.setSeriesData(lineSeries, [dataItemAt(time1)]);
+				dataLayer.setSeriesData(series, [dataItemAt(time1), dataItemAt(time2)]);
+
+				throwAt(4000 as UTCTimestamp);
+				expect(() => dataLayer.setSeriesData(series, [dataItemAt(time3), dataItemAt(4000 as UTCTimestamp)])).to.throw(error);
+
+				// the custom series keeps its previous data
+				const updateResult = dataLayer.setSeriesData(lineSeries, [dataItemAt(time3)]);
+				expect(updateResult.timeScale.points?.map((point: TimeScalePoint) => point.originalTime)).to.deep.equal([time1, time2, time3]);
+				expect(updateResult.series.get(series)?.data.map((row: { index: number }) => row.index)).to.deep.equal([0, 1]);
+			});
+		}
 	});
 
 	describe('should update base index to null when all series data is cleared gh#757', () => {
