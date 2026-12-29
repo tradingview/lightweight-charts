@@ -8,7 +8,7 @@ import { ISubscription } from '../helpers/isubscription';
 import { warn } from '../helpers/logger';
 import { DeepPartial } from '../helpers/strict-type-checks';
 
-import { ChartModel, ChartOptionsInternal, ChartOptionsInternalBase, IChartModelBase } from '../model/chart-model';
+import { ChartModel, ChartOptionsInternal, ChartOptionsInternalBase, HoveredSource, IChartModelBase } from '../model/chart-model';
 import { Coordinate } from '../model/coordinate';
 import { DefaultPriceScaleId } from '../model/default-price-scale';
 import { IHorzScaleBehavior } from '../model/ihorz-scale-behavior';
@@ -806,6 +806,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		index: TimePointIndex | null,
 		point: Point | null,
 		event: TouchMouseEventData | null,
+		hoveredSource: HoveredSource | null,
 		pane?: PaneWidget
 	): MouseEventParamsImpl {
 		const seriesData = new Map<Series<SeriesType>, SeriesPlotRow<SeriesType>>();
@@ -827,7 +828,6 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 			}
 		}
 
-		const hoveredSource = this.model().hoveredSource();
 		const paneIndex = this._getPaneIndex(pane);
 		const hoveredInfo = buildHoveredEventInfo(hoveredSource, paneIndex);
 
@@ -842,6 +842,18 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 			hoveredInfo: hoveredInfo.hoveredInfo,
 			touchMouseEventData: event ?? undefined,
 		};
+	}
+
+	private _getClickEventParamsImpl(
+		index: TimePointIndex | null,
+		point: Point | null,
+		event: TouchMouseEventData,
+		pane: PaneWidget
+	): MouseEventParamsImpl {
+		// A tap doesn't move the crosshair, so the hovered source of the model is either empty or left
+		// from an earlier position. Hit test the clicked point instead of relying on it.
+		const hoveredSource = point !== null ? pane.hitTest(point.x, point.y) : null;
+		return this._getMouseEventParamsImpl(index, point, event, hoveredSource, pane);
 	}
 
 	private _getPaneIndex(pane?: PaneWidget): number {
@@ -864,7 +876,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		point: Point | null,
 		event: TouchMouseEventData
 	): void {
-		this._clicked.fire(() => this._getMouseEventParamsImpl(time, point, event, pane));
+		this._clicked.fire(() => this._getClickEventParamsImpl(time, point, event, pane));
 	}
 
 	private _onPaneWidgetDblClicked(
@@ -873,7 +885,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		point: Point | null,
 		event: TouchMouseEventData
 	): void {
-		this._dblClicked.fire(() => this._getMouseEventParamsImpl(time, point, event, pane));
+		this._dblClicked.fire(() => this._getClickEventParamsImpl(time, point, event, pane));
 	}
 
 	private _onPaneWidgetCrosshairMoved(
@@ -882,7 +894,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		event: TouchMouseEventData | null
 	): void {
 		this.setCursorStyle(this.model().hoveredSource()?.cursorStyle ?? null);
-		this._crosshairMoved.fire(() => this._getMouseEventParamsImpl(time, point, event));
+		this._crosshairMoved.fire(() => this._getMouseEventParamsImpl(time, point, event, this.model().hoveredSource()));
 	}
 
 	private _updateTimeAxisVisibility(): void {
