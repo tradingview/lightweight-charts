@@ -59,9 +59,14 @@ export abstract class BarsPaneViewBase<TSeriesType extends 'Bar' | 'Candlestick'
 		};
 	}
 
-	protected _fillRawPoints(): void {
+	protected _fillRawPoints(from: number): void {
 		const colorer = this._series.barColorer();
 
-		this._items = this._series.conflatedBars().rows().map((row: SeriesPlotRow<TSeriesType>) => this._createRawItem(row.index, row, colorer));
+		const rows = this._series.conflatedBars().rows();
+		this._items.length = rows.length;
+		for (let i = from; i < rows.length; ++i) {
+			const row = rows[i];
+			this._items[i] = this._createRawItem(row.index, row, colorer);
+		}
 	}
 }

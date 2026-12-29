@@ -13,13 +13,12 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 	protected readonly _series: ISeries<TSeriesType>;
 	protected readonly _model: IChartModelBase;
 	protected _invalidated: boolean = true;
-	protected _dataInvalidated: boolean = true;
-	protected _optionsInvalidated: boolean = true;
 	protected _items: ItemType[] = [];
 	protected _itemsVisibleRange: SeriesItemsIndexesRange | null = null;
 	protected readonly abstract _renderer: TRenderer;
 	private readonly _extendedVisibleRange: boolean;
 	private _lastConflationKey: number = -1;
+	private _firstChangedRow: number = 0;
 
 	public constructor(series: ISeries<TSeriesType>, model: IChartModelBase, extendedVisibleRange: boolean) {
 		this._series = series;
@@ -27,13 +26,13 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 		this._extendedVisibleRange = extendedVisibleRange;
 	}
 
-	public update(updateType?: UpdateType): void {
+	public update(updateType?: UpdateType, firstChangedRow: number = 0): void {
 		this._invalidated = true;
-		if (updateType === 'data') {
-			this._dataInvalidated = true;
-		}
-		if (updateType === 'options') {
-			this._optionsInvalidated = true;
+		if (updateType === 'data' || updateType === 'options') {
+			// Updates can coalesce before a paint, especially while hidden.
+			// Options restyle every point via the same item builder (from row zero).
+			// Never let a later tick hide an earlier change or full reset.
+			this._firstChangedRow = Math.min(this._firstChangedRow, firstChangedRow);
 		}
 	}
 
@@ -60,16 +59,10 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 		return this._hitTestImpl(x, y);
 	}
 
-	protected abstract _fillRawPoints(): void;
+	protected abstract _fillRawPoints(from: number): void;
+
 	protected _hitTestImpl(x: number, y: number): InternalHitTestCandidate | null {
 		return null;
-	}
-
-	protected _updateOptions(): void {
-		this._items = this._items.map((item: ItemType) => ({
-			...item,
-			...this._series.barColorer().barStyle(item.time),
-		}));
 	}
 
 	protected abstract _convertToCoordinates(priceScale: PriceScale, timeScale: ITimeScale, firstValue: number): void;
@@ -87,18 +80,14 @@ export abstract class SeriesPaneViewBase<TSeriesType extends SeriesType, ItemTyp
 		const conflationEnabled = timeScale.options().enableConflation;
 		const currentConflationKey = conflationEnabled ? timeScale.conflationFactor() : 0;
 		if (currentConflationKey !== this._lastConflationKey) {
-			this._dataInvalidated = true;
+			this._firstChangedRow = 0;
 			this._lastConflationKey = currentConflationKey;
 		}
 
-		if (this._dataInvalidated) {
-			this._fillRawPoints();
-			this._dataInvalidated = false;
-		}
-
-		if (this._optionsInvalidated) {
-			this._updateOptions();
-			this._optionsInvalidated = false;
+		if (this._firstChangedRow !== Infinity) {
+			// A conflated item may span several input rows.
+			this._fillRawPoints(conflationEnabled ? 0 : this._firstChangedRow);
+			this._firstChangedRow = Infinity;
 		}
 
 		if (this._invalidated) {

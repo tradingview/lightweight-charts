@@ -7,7 +7,6 @@ import { ISeries } from '../iseries';
 import { PlotRowValueIndex } from '../plot-data';
 import { PricedValue, PriceScale } from '../price-scale';
 import { ISeriesBarColorer } from '../series-bar-colorer';
-import { SeriesPlotRow } from '../series-data';
 import { SeriesItemsIndexesRange, TimedValue, TimePointIndex } from '../time-data';
 import { ITimeScale } from '../time-scale';
 import { SeriesPaneViewBase } from './series-pane-view-base';
@@ -38,9 +37,12 @@ export abstract class LinePaneViewBase<
 		};
 	}
 
-	protected _fillRawPoints(): void {
+	protected _fillRawPoints(from: number): void {
 		const colorer = this._series.barColorer();
-		this._items = this._series.conflatedBars().rows().map((row: SeriesPlotRow<TSeriesType>) => {
+		const rows = this._series.conflatedBars().rows();
+		this._items.length = rows.length;
+		for (let i = from; i < rows.length; ++i) {
+			const row = rows[i];
 			const isConflated = (row.originalDataCount ?? 1) > 1;
 			let value: BarPrice;
 
@@ -59,8 +61,8 @@ export abstract class LinePaneViewBase<
 				value = row.value[PlotRowValueIndex.Close] as BarPrice;
 			}
 
-			return this._createRawItem(row.index, value, colorer);
-		});
+			this._items[i] = this._createRawItem(row.index, value, colorer);
+		}
 	}
 
 	/**

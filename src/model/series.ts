@@ -85,6 +85,8 @@ const lineBasedSeries: SeriesType[] = ['Area', 'Line', 'Baseline'] as const;
 type CustomDataToPlotRowValueConverter<HorzScaleItem> = (item: CustomData<HorzScaleItem> | CustomSeriesWhitespaceData<HorzScaleItem>) => number[];
 
 export interface SeriesUpdateInfo {
+	/** Number of unchanged plot rows, not a time scale index. Absent for a full invalidation. */
+	firstChangedRow?: number;
 	lastBarUpdatedOrNewBarsAddedToTheRight: boolean;
 	historicalUpdate: boolean;
 }
@@ -275,7 +277,7 @@ export class Series<T extends SeriesType> extends PriceDataSource implements IDe
 	}
 
 	public setData(data: readonly SeriesPlotRow<T>[], updateInfo?: SeriesUpdateInfo): void {
-		this._data.setData(data);
+		this._data.setData(data, updateInfo?.firstChangedRow);
 
 		this._conflationByFactorCache.clear();
 
@@ -285,7 +287,7 @@ export class Series<T extends SeriesType> extends PriceDataSource implements IDe
 			this._precomputeConflationLevels(tsOptions.precomputeConflationPriority);
 		}
 
-		this.invalidatePaneViewData();
+		this.invalidatePaneViewData(updateInfo);
 
 		if (this._lastPriceAnimationPaneView !== null) {
 			if (updateInfo && updateInfo.lastBarUpdatedOrNewBarsAddedToTheRight) {
@@ -302,8 +304,8 @@ export class Series<T extends SeriesType> extends PriceDataSource implements IDe
 		this.model().lightUpdate();
 	}
 
-	public invalidatePaneViewData(): void {
-		this._paneView.update('data');
+	public invalidatePaneViewData(info?: SeriesUpdateInfo): void {
+		this._paneView.update('data', info?.firstChangedRow);
 	}
 
 	public createPriceLine(options: PriceLineOptions): CustomPriceLine {

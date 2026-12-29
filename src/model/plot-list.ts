@@ -41,7 +41,7 @@ export class PlotList<PlotRowType extends PlotRow = PlotRow> {
 	private _items: readonly PlotRowType[] = [];
 	private _minMaxCache: Map<PlotRowValueIndex, Map<number, MinMax | null>> = new Map();
 	private _rowSearchCache: Map<TimePointIndex, Map<MismatchDirection, PlotRowType>> = new Map();
-	private _indices: readonly TimePointIndex[] = [];
+	private readonly _indices: TimePointIndex[] = [];
 
 	// @returns Last row
 	public last(): PlotRowType | null {
@@ -106,11 +106,14 @@ export class PlotList<PlotRowType extends PlotRow = PlotRow> {
 		return result;
 	}
 
-	public setData(plotRows: readonly PlotRowType[]): void {
+	public setData(plotRows: readonly PlotRowType[], firstChangedRow: number = 0): void {
 		this._rowSearchCache.clear();
 		this._minMaxCache.clear();
 		this._items = plotRows;
-		this._indices = plotRows.map((plotRow: PlotRowType) => plotRow.index);
+		this._indices.length = plotRows.length;
+		for (let i = firstChangedRow; i < plotRows.length; ++i) {
+			this._indices[i] = plotRows[i].index;
+		}
 	}
 
 	// TimePointIndex values for fulfilled data points

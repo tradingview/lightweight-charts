@@ -293,18 +293,20 @@ export class DataLayer<HorzScaleItem> {
 
 		pointDataAtTime.mapping.set(series, plotRow);
 
+		let firstChangedRow: number;
 		if (historicalUpdate) {
-			this._updateHistoricalSeriesRow(series, plotRow, pointDataAtTime.index);
-		} else if (isLastBarUpdate && series.isConflationEnabled() && isSeriesPlotRow(plotRow)) {
-			series.updateLastConflatedChunk(plotRow as SeriesPlotRow<TSeriesType>);
-			this._updateLastSeriesRow(series, plotRow);
+			firstChangedRow = this._updateHistoricalSeriesRow(series, plotRow, pointDataAtTime.index);
 		} else {
-			this._updateLastSeriesRow(series, plotRow);
+			if (isLastBarUpdate && series.isConflationEnabled() && isSeriesPlotRow(plotRow)) {
+				series.updateLastConflatedChunk(plotRow as SeriesPlotRow<TSeriesType>);
+			}
+			firstChangedRow = this._updateLastSeriesRow(series, plotRow);
 		}
 
 		const info: SeriesUpdateInfo = {
 			lastBarUpdatedOrNewBarsAddedToTheRight: isSeriesPlotRow(plotRow),
 			historicalUpdate,
+			firstChangedRow,
 		};
 
 		// if point already exist on the time scale - we don't need to make a full update and just make an incremental one
@@ -382,7 +384,7 @@ export class DataLayer<HorzScaleItem> {
 		return [poppedData, this._getUpdateResponse(series, this._sortedTimePoints.length - 1, info)];
 	}
 
-	private _updateLastSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow): void {
+	private _updateLastSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow): number {
 		let seriesData = this._seriesRowsBySeries.get(series);
 		if (seriesData === undefined) {
 			seriesData = [];
@@ -404,9 +406,13 @@ export class DataLayer<HorzScaleItem> {
 		}
 
 		this._seriesLastTimePoint.set(series, plotRow.time);
+
+		// Whitespace is absent from the plot list. Removing the last value (or
+		// appending whitespace) leaves the entire remaining prefix intact.
+		return isSeriesPlotRow(plotRow) ? seriesData.length - 1 : seriesData.length;
 	}
 
-	private _updateHistoricalSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow, pointDataIndex: number): void {
+	private _updateHistoricalSeriesRow(series: Series<SeriesType>, plotRow: SeriesPlotRow<SeriesType> | WhitespacePlotRow, pointDataIndex: number): number {
 		let seriesData = this._seriesRowsBySeries.get(series);
 		if (seriesData === undefined) {
 			seriesData = [];
@@ -437,6 +443,9 @@ export class DataLayer<HorzScaleItem> {
 		} else if (rowExists) {
 			seriesData.splice(index, 1);
 		}
+
+		// Inserting or removing a value can shift every later plot row.
+		return index;
 	}
 
 	private _setRowsToSeries(series: Series<SeriesType>, seriesRows: (SeriesPlotRow<SeriesType> | WhitespacePlotRow)[]): void {
@@ -532,16 +541,17 @@ export class DataLayer<HorzScaleItem> {
 		const dataUpdateResponse: DataUpdateResponse = this._emptyUpdateResponse();
 
 		if (firstChangedPointIndex !== -1) {
-			// TODO: it's possible to make perf improvements by checking what series has data after firstChangedPointIndex
-			// but let's skip for now
+			// A new rightmost time does not move any other series' logical indices.
+			// Inserting a time before existing points can reindex their rows in place.
+			const appended = info?.firstChangedRow !== undefined && firstChangedPointIndex === this._sortedTimePoints.length - 1;
 			this._seriesRowsBySeries.forEach((data: SeriesPlotRow<SeriesType>[], s: Series<SeriesType>) => {
-				dataUpdateResponse.series.set(
-					s,
-					{
-						data,
-						info: s === updatedSeries ? info : undefined,
-					}
-				);
+				const changes: SeriesChanges = { data };
+				if (s === updatedSeries) {
+					changes.info = info;
+				} else if (appended) {
+					changes.info = { firstChangedRow: data.length, historicalUpdate: false, lastBarUpdatedOrNewBarsAddedToTheRight: false };
+				}
+				dataUpdateResponse.series.set(s, changes);
 			});
 
 			// if the series data was set to [] it will have already been removed from _seriesRowBySeries
