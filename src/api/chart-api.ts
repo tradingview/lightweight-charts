@@ -411,10 +411,10 @@ export class ChartApi<HorzScaleItem> implements IChartApiBase<HorzScaleItem>, Da
 	private _sendUpdateToChart(update: DataUpdateResponse): void {
 		const model = this._chartWidget.model();
 
-		for (const series of update.series.keys()) {
+		for (const [series, changes] of update.series) {
 			// Updating the time scale can synchronously recalculate the crosshair.
 			// Invalidate cached pane items before their logical indexes change.
-			series.invalidatePaneViewData();
+			series.invalidatePaneViewData(changes.info);
 		}
 		model.updateTimeScale(update.timeScale.baseIndex, update.timeScale.points, update.timeScale.firstChangedPointIndex);
 		update.series.forEach((value: SeriesChanges, series: Series<SeriesType>) => series.setData(value.data, value.info));
