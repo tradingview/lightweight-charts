@@ -146,3 +146,29 @@ Set `GREP` to select cases by `<group>/<case>` (for example,
 `GREP='lwc-plugin-vertical-line/' pnpm e2e:interactions`). Failed interactions save
 screenshots under `tests/e2e/interactions/.gendata/<group>/`, or `CMP_OUT_DIR` when
 set. The existing interaction CI job retains this directory as an artifact.
+
+## Real-time series benchmark
+
+Build each revision with `pnpm build:prod` and save its standalone production JS file outside `dist`.
+Run on an idle machine with the same browser and viewport for all builds.
+
+```sh
+ROUNDS=6 FRAMES=90 node scripts/bench-series-updates.mjs \
+  /tmp/before.js dist/lightweight-charts.standalone.production.js > results.jsonl
+```
+
+The benchmark accepts any number of bundles. It rotates their order each round. Use a multiple of
+the number of bundles for balanced runs. Each fresh page starts with 250 visible bars, a candle
+series, two lines and a histogram. Except for scrolling, each frame updates all four series.
+
+- `replace` changes the last value at a fixed timestamp. `daily` uses ISO date strings as in #2227.
+- `append` adds a new bar. `batch` appends one bar and replaces it three times before painting.
+- `history` corrects a bar 30 positions from the end. `early` corrects the bar at index 30.
+- `reset` calls `setData` with the full history. `scroll` only changes the visible range.
+
+Each JSON line records the input index (zero based), browser, scenario, initial bar count, round,
+position, renderer task CPU milliseconds per frame (Chromium thread ticks), animation frame
+intervals in milliseconds and final screenshot digest. Compare the median CPU cost across rounds
+per scenario and inspect the interval distribution separately. Timings exclude 20 warm-up frames
+and screenshot capture. A different final image, page error or incomplete run fails the comparison.
+Machine-dependent timings are diagnostic. The unit tests check work without a wall-clock threshold.
