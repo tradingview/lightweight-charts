@@ -1,4 +1,4 @@
-import { DeepPartial, merge } from '../helpers/strict-type-checks';
+import { clone, DeepPartial, merge } from '../helpers/strict-type-checks';
 
 import { LineData, WhitespaceData } from '../model/data-consumer';
 import {
@@ -84,6 +84,10 @@ const defaultOptions: DeepPartial<YieldCurveChartOptions> = {
 	},
 };
 
+export function createYieldCurveChartOptions(options: DeepPartial<YieldCurveChartOptions> = {}): YieldCurveChartOptions {
+	return merge(clone(defaultOptions), options) as YieldCurveChartOptions;
+}
+
 const lineStyleDefaultOptionOverrides: DeepPartial<LineStyleOptions & SeriesOptionsCommon & AreaStyleOptions> = {
 	lastValueVisible: false,
 	priceLineVisible: false,
@@ -91,10 +95,7 @@ const lineStyleDefaultOptionOverrides: DeepPartial<LineStyleOptions & SeriesOpti
 
 export class YieldChartApi extends ChartApi<number> implements IYieldCurveChartApi {
 	public constructor(container: HTMLElement, options?: DeepPartial<YieldCurveChartOptions>) {
-		const fullOptions = merge(
-			defaultOptions,
-			options || {}
-		) as YieldCurveChartOptions;
+		const fullOptions = createYieldCurveChartOptions(options);
 		const horzBehaviour = new YieldCurveHorzScaleBehavior();
 		super(container, horzBehaviour, fullOptions);
 		horzBehaviour.setOptions(this.options() as YieldCurveChartOptions);
