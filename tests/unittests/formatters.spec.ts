@@ -80,6 +80,22 @@ describe('Formatters', () => {
 			expect(formatter.format(13.1)).to.be.equal('14.0');
 		}
 	});
+	it('price-formatter should keep the fractional part when minMove > 1 is not an integer', () => {
+		{
+			// precision = 1, minMove = 2.5
+			const formatter = new PriceFormatter(10, 25);
+			expect(formatter.format(5)).to.be.equal('5.0');
+			expect(formatter.format(7.5)).to.be.equal('7.5');
+			expect(formatter.format(8.6)).to.be.equal('7.5');
+			expect(formatter.format(-12.5)).to.be.equal('\u221212.5');
+		}
+		{
+			// precision = 2, minMove = 1.25
+			const formatter = new PriceFormatter(100, 125);
+			expect(formatter.format(1.25)).to.be.equal('1.25');
+			expect(formatter.format(3.75)).to.be.equal('3.75');
+		}
+	});
 	it('time-formatter', () => {
 		{
 			const formatter = new TimeFormatter();
