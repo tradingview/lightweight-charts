@@ -616,9 +616,6 @@ export interface PriceFormatCustom {
 export type PriceFormat = PriceFormatBuiltIn | PriceFormatCustom;
 
 export function precisionByMinMove(minMove: number): number {
-	if (minMove >= 1) {
-		return 0;
-	}
 	let i = 0;
 	for (; i < 8; i++) {
 		const intPart = Math.round(minMove);
