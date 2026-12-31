@@ -12,5 +12,7 @@ describe('SeriesOptions', () => {
 		expect(precisionByMinMove(1)).to.be.equal(0);
 		expect(precisionByMinMove(10)).to.be.equal(0);
 		expect(precisionByMinMove(0.25)).to.be.equal(2);
+		expect(precisionByMinMove(2.5)).to.be.equal(1);
+		expect(precisionByMinMove(1.25)).to.be.equal(2);
 	});
 });
