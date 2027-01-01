@@ -18,6 +18,11 @@ const optimizationReplacementRe = /[1-9]/g;
 
 const radius = 2;
 
+export function timeAxisLabelY(options: TimeAxisViewRendererOptions, height: number): number {
+	const offset = options.borderSize + options.tickLength + options.paddingTop + options.fontSize / 2;
+	return options.isTop ? height - offset : offset;
+}
+
 export class TimeAxisViewRenderer implements ITimeAxisViewRenderer {
 	private _data: TimeAxisViewRendererData | null;
 
@@ -69,9 +74,14 @@ export class TimeAxisViewRenderer implements ITimeAxisViewRenderer {
 			rendererOptions.paddingBottom
 		);
 
-		target.useBitmapCoordinateSpace(({ context: ctx, horizontalPixelRatio, verticalPixelRatio }: BitmapCoordinatesRenderingScope) => {
+		target.useBitmapCoordinateSpace(({ context: ctx, bitmapSize, horizontalPixelRatio, verticalPixelRatio }: BitmapCoordinatesRenderingScope) => {
 			const data = ensureNotNull(this._data);
 
+			// Mirror the label background and tick, keeping the text upright.
+			if (rendererOptions.isTop) {
+				ctx.translate(0, bitmapSize.height);
+				ctx.scale(1, -1);
+			}
 			ctx.fillStyle = data.background;
 
 			const x1scaled = Math.round(x1 * horizontalPixelRatio);
@@ -100,15 +110,9 @@ export class TimeAxisViewRenderer implements ITimeAxisViewRenderer {
 			}
 		});
 
-		target.useMediaCoordinateSpace(({ context: ctx }: MediaCoordinatesRenderingScope) => {
+		target.useMediaCoordinateSpace(({ context: ctx, mediaSize }: MediaCoordinatesRenderingScope) => {
 			const data = ensureNotNull(this._data);
-
-			const yText =
-				y1 +
-				rendererOptions.borderSize +
-				rendererOptions.tickLength +
-				rendererOptions.paddingTop +
-				rendererOptions.fontSize / 2;
+			const yText = timeAxisLabelY(rendererOptions, mediaSize.height);
 
 			ctx.font = rendererOptions.font;
 			ctx.textAlign = 'left';

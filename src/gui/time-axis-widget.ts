@@ -24,6 +24,7 @@ import { Pane } from '../model/pane';
 import { TextWidthCache } from '../model/text-width-cache';
 import { IPaneRenderer } from '../renderers/ipane-renderer';
 import { TimeAxisViewRendererOptions } from '../renderers/itime-axis-view-renderer';
+import { timeAxisLabelY } from '../renderers/time-axis-view-renderer';
 import { IAxisView } from '../views/pane/iaxis-view';
 
 import { createBoundCanvas, releaseCanvas } from './canvas-utils';
@@ -151,12 +152,8 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 		return this._element;
 	}
 
-	public leftStub(): PriceAxisStub | null {
-		return this._leftStub;
-	}
-
-	public rightStub(): PriceAxisStub | null {
-		return this._rightStub;
+	public isTop(): boolean {
+		return this._chart.options().timeScale.position === 'top';
 	}
 
 	public mouseDownEvent(event: TouchMouseEvent): void {
@@ -283,12 +280,14 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 		this._chart.model().timeScale().marks();
 	}
 
-	public getBitmapSize(): Size {
-		return this._canvasBinding.bitmapSize;
+	public getBitmapHeight(): number {
+		return this._chart.options().timeScale.visible ? this._canvasBinding.bitmapSize.height : 0;
 	}
 
 	public drawBitmap(ctx: CanvasRenderingContext2D, x: number, y: number, addTopLayer?: boolean): void {
-		const bitmapSize = this.getBitmapSize();
+		const bitmapSize = this._canvasBinding.bitmapSize;
+		this._leftStub?.drawBitmap(ctx, 0, y);
+		this._rightStub?.drawBitmap(ctx, x + bitmapSize.width, y);
 		if (bitmapSize.width > 0 && bitmapSize.height > 0) {
 			ctx.drawImage(this._canvasBinding.canvasElement, x, y);
 
@@ -363,17 +362,23 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 		}
 	}
 
+	private _backgroundColor(): string {
+		const model = this._chart.model();
+		return this.isTop() ? model.backgroundTopColor() : model.backgroundBottomColor();
+	}
+
 	private _drawBackground({ context: ctx, bitmapSize }: BitmapCoordinatesRenderingScope): void {
-		clearRect(ctx, 0, 0, bitmapSize.width, bitmapSize.height, this._chart.model().backgroundBottomColor());
+		clearRect(ctx, 0, 0, bitmapSize.width, bitmapSize.height, this._backgroundColor());
 	}
 
 	private _drawBorder({ context: ctx, bitmapSize, verticalPixelRatio }: BitmapCoordinatesRenderingScope): void {
 		if (this._chart.options().timeScale.borderVisible) {
 			ctx.fillStyle = this._lineColor();
 
-			const borderSize = Math.max(1, Math.floor(this._getRendererOptions().borderSize * verticalPixelRatio));
+			const options = this._getRendererOptions();
+			const borderSize = Math.max(1, Math.floor(options.borderSize * verticalPixelRatio));
 
-			ctx.fillRect(0, 0, bitmapSize.width, borderSize);
+			ctx.fillRect(0, options.isTop ? bitmapSize.height - borderSize : 0, bitmapSize.width, borderSize);
 		}
 	}
 
@@ -391,7 +396,7 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 
 		const options = timeScale.options();
 		if (options.borderVisible && options.ticksVisible) {
-			target.useBitmapCoordinateSpace(({ context: ctx, horizontalPixelRatio, verticalPixelRatio }: BitmapCoordinatesRenderingScope) => {
+			target.useBitmapCoordinateSpace(({ context: ctx, bitmapSize, horizontalPixelRatio, verticalPixelRatio }: BitmapCoordinatesRenderingScope) => {
 				ctx.strokeStyle = this._lineColor();
 				ctx.fillStyle = this._lineColor();
 
@@ -400,22 +405,18 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 
 				ctx.beginPath();
 				const tickLen = Math.round(rendererOptions.tickLength * verticalPixelRatio);
+				const tickY = rendererOptions.isTop ? bitmapSize.height - tickLen : 0;
 				for (let index = tickMarks.length; index--;) {
 					const x = Math.round(tickMarks[index].coord * horizontalPixelRatio);
-					ctx.rect(x - tickOffset, 0, tickWidth, tickLen);
+					ctx.rect(x - tickOffset, tickY, tickWidth, tickLen);
 				}
 
 				ctx.fill();
 			});
 		}
 
-		target.useMediaCoordinateSpace(({ context: ctx }: MediaCoordinatesRenderingScope) => {
-			const yText = (
-				rendererOptions.borderSize +
-				rendererOptions.tickLength +
-				rendererOptions.paddingTop +
-				rendererOptions.fontSize / 2
-			);
+		target.useMediaCoordinateSpace(({ context: ctx, mediaSize }: MediaCoordinatesRenderingScope) => {
+			const yText = timeAxisLabelY(rendererOptions, mediaSize.height);
 
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
@@ -487,6 +488,7 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 	private _getRendererOptions(): Readonly<TimeAxisViewRendererOptions> {
 		if (this._rendererOptions === null) {
 			this._rendererOptions = {
+				isTop: false,
 				borderSize: Constants.BorderSize,
 				baselineOffset: NaN,
 				paddingTop: NaN,
@@ -501,6 +503,7 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 		}
 
 		const rendererOptions = this._rendererOptions;
+		rendererOptions.isTop = this.isTop();
 		const newFont = this._baseFont();
 
 		if (rendererOptions.font !== newFont) {
@@ -544,14 +547,14 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 			return options.leftPriceScale.borderVisible && model.timeScale().options().borderVisible;
 		};
 
-		const bottomColorGetter = () => model.backgroundBottomColor();
+		const backgroundColorGetter = () => this._backgroundColor();
 
 		if (options.leftPriceScale.visible && this._leftStub === null) {
-			this._leftStub = new PriceAxisStub('left', options, params, borderVisibleGetter, bottomColorGetter);
+			this._leftStub = new PriceAxisStub('left', options, params, borderVisibleGetter, backgroundColorGetter);
 			this._leftStubCell.appendChild(this._leftStub.getElement());
 		}
 		if (options.rightPriceScale.visible && this._rightStub === null) {
-			this._rightStub = new PriceAxisStub('right', options, params, borderVisibleGetter, bottomColorGetter);
+			this._rightStub = new PriceAxisStub('right', options, params, borderVisibleGetter, backgroundColorGetter);
 			this._rightStubCell.appendChild(this._rightStub.getElement());
 		}
 	}

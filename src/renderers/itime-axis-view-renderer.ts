@@ -3,6 +3,7 @@ import { CanvasRenderingTarget2D } from 'fancy-canvas';
 import { TextWidthCache } from '../model/text-width-cache';
 
 export interface TimeAxisViewRendererOptions {
+	isTop: boolean;
 	baselineOffset: number;
 	borderSize: number;
 	font: string;

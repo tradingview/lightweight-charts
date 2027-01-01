@@ -148,6 +148,13 @@ export interface HorzScaleOptions {
 	visible: boolean;
 
 	/**
+	 * Place the time scale above or below all panes.
+	 *
+	 * @defaultValue `'bottom'`
+	 */
+	position: 'top' | 'bottom';
+
+	/**
 	 * Show the time, not just the date, in the time scale and vertical crosshair label.
 	 *
 	 * @defaultValue `false`

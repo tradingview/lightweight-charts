@@ -12,6 +12,7 @@ export const timeScaleOptionsDefaults: HorzScaleOptions = {
 	borderVisible: true,
 	borderColor: '#2B2B43',
 	visible: true,
+	position: 'bottom',
 	timeVisible: false,
 	secondsVisible: true,
 	shiftVisibleRangeOnNewBar: true,
