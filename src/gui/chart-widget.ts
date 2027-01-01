@@ -134,7 +134,6 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		this._syncGuiWithModel();
 
 		container.appendChild(this._element);
-		this._updateTimeAxisVisibility();
 		this._model.timeScale().optionsApplied().subscribe(this._model.fullUpdate.bind(this._model), this);
 		this._model.priceScalesOptionsChanged().subscribe(this._model.fullUpdate.bind(this._model), this);
 	}
@@ -266,7 +265,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		if (options['layout']?.panes) {
 			this._applyPanesOptions();
 		}
-		this._updateTimeAxisVisibility();
+		this._updateTimeAxis();
 
 		this._applyAutoSizeOptions(options);
 	}
@@ -373,98 +372,55 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 	 * @returns screenshot bitmap size
 	 */
 	private _traverseLayout(ctx: CanvasRenderingContext2D | null, addTopLayer?: boolean): Size {
-		let totalWidth = 0;
-		let totalHeight = 0;
-
 		const firstPane = this._firstVisiblePaneWidget();
+		const leftWidth = this._isLeftAxisVisible() ? ensureNotNull(firstPane.leftPriceAxisWidget()).getBitmapSize().width : 0;
+		const rightWidth = this._isRightAxisVisible() ? ensureNotNull(firstPane.rightPriceAxisWidget()).getBitmapSize().width : 0;
+		const rightX = leftWidth + firstPane.getBitmapSize().width;
+		const axisAtTop = this._timeAxisWidget.isTop();
+		const timeAxisHeight = this._timeAxisWidget.getBitmapHeight();
+		const panesY = axisAtTop ? timeAxisHeight : 0;
 
-		const drawPriceAxises = (position: 'left' | 'right', targetX: number) => {
-			let targetY = 0;
-			for (let paneIndex = 0; paneIndex < this._paneWidgets.length; paneIndex++) {
-				const paneWidget = this._paneWidgets[paneIndex];
-				if (paneWidget.state().visible()) {
-					const priceAxisWidget = ensureNotNull(position === 'left' ? paneWidget.leftPriceAxisWidget() : paneWidget.rightPriceAxisWidget());
-					const bitmapSize = priceAxisWidget.getBitmapSize();
+		const drawColumn = (position: 'left' | 'center' | 'right', x: number): number => {
+			let height = 0;
+			for (let i = 0; i < this._paneWidgets.length; i++) {
+				const pane = this._paneWidgets[i];
+				if (pane.state().visible()) {
+					const widget = position === 'center'
+						? pane
+						: ensureNotNull(position === 'left' ? pane.leftPriceAxisWidget() : pane.rightPriceAxisWidget());
 					if (ctx !== null) {
-						priceAxisWidget.drawBitmap(ctx, targetX, targetY, addTopLayer);
+						widget.drawBitmap(ctx, x, panesY + height, addTopLayer);
 					}
-					targetY += bitmapSize.height;
+					height += widget.getBitmapSize().height;
 				}
-				if (paneIndex < this._paneWidgets.length - 1 && this._paneSeparators[paneIndex].visible()) {
-					const separator = this._paneSeparators[paneIndex];
-					const separatorBitmapSize = separator.getBitmapSize();
+				const separator = this._paneSeparators[i];
+				if (separator?.visible()) {
 					if (ctx !== null) {
-						separator.drawBitmap(ctx, targetX, targetY);
+						separator.drawBitmap(ctx, x, panesY + height);
 					}
-					targetY += separatorBitmapSize.height;
+					height += separator.getBitmapSize().height;
 				}
 			}
+			return height;
 		};
 
-		// draw left price scale if exists
-		if (this._isLeftAxisVisible()) {
-			drawPriceAxises('left', 0);
-			const leftAxisBitmapWidth = ensureNotNull(firstPane.leftPriceAxisWidget()).getBitmapSize().width;
-			totalWidth += leftAxisBitmapWidth;
+		// The center column alone determines the screenshot height.
+		if (ctx !== null && leftWidth > 0) {
+			drawColumn('left', 0);
 		}
-		for (let paneIndex = 0; paneIndex < this._paneWidgets.length; paneIndex++) {
-			const paneWidget = this._paneWidgets[paneIndex];
-			if (paneWidget.state().visible()) {
-				const bitmapSize = paneWidget.getBitmapSize();
-				if (ctx !== null) {
-					paneWidget.drawBitmap(ctx, totalWidth, totalHeight, addTopLayer);
-				}
-				totalHeight += bitmapSize.height;
+		const panesHeight = drawColumn('center', leftWidth);
+		if (ctx !== null) {
+			if (rightWidth > 0) {
+				drawColumn('right', rightX);
 			}
-			if (paneIndex < this._paneWidgets.length - 1 && this._paneSeparators[paneIndex].visible()) {
-				const separator = this._paneSeparators[paneIndex];
-				const separatorBitmapSize = separator.getBitmapSize();
-				if (ctx !== null) {
-					separator.drawBitmap(ctx, totalWidth, totalHeight);
-				}
-				totalHeight += separatorBitmapSize.height;
+			if (timeAxisHeight > 0) {
+				this._timeAxisWidget.drawBitmap(ctx, leftWidth, axisAtTop ? 0 : panesHeight, addTopLayer);
 			}
-		}
-		const firstPaneBitmapWidth = firstPane.getBitmapSize().width;
-		totalWidth += firstPaneBitmapWidth;
-
-		// draw right price scale if exists
-		if (this._isRightAxisVisible()) {
-			drawPriceAxises('right', totalWidth);
-			const rightAxisBitmapWidth = ensureNotNull(firstPane.rightPriceAxisWidget()).getBitmapSize().width;
-			totalWidth += rightAxisBitmapWidth;
-		}
-
-		const drawStub = (position: 'left' | 'right', targetX: number, targetY: number) => {
-			const stub = ensureNotNull(position === 'left' ? this._timeAxisWidget.leftStub() : this._timeAxisWidget.rightStub());
-			stub.drawBitmap(ensureNotNull(ctx), targetX, targetY);
-		};
-
-		// draw time scale and stubs
-		if (this._options.timeScale.visible) {
-			const timeAxisBitmapSize = this._timeAxisWidget.getBitmapSize();
-
-			if (ctx !== null) {
-				let targetX = 0;
-				if (this._isLeftAxisVisible()) {
-					drawStub('left', targetX, totalHeight);
-					targetX = ensureNotNull(firstPane.leftPriceAxisWidget()).getBitmapSize().width;
-				}
-
-				this._timeAxisWidget.drawBitmap(ctx, targetX, totalHeight, addTopLayer);
-				targetX += timeAxisBitmapSize.width;
-
-				if (this._isRightAxisVisible()) {
-					drawStub('right', targetX, totalHeight);
-				}
-			}
-
-			totalHeight += timeAxisBitmapSize.height;
 		}
 
 		return size({
-			width: totalWidth,
-			height: totalHeight,
+			width: rightX + rightWidth,
+			height: panesHeight + timeAxisHeight,
 		});
 	}
 
@@ -770,6 +726,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		}
 
 		// Create (if needed) new pane widgets and separators
+		const afterPanes = this._timeAxisWidget.isTop() ? null : this._timeAxisWidget.getElement();
 		for (let i = actualPaneWidgetsCount; i < targetPaneWidgetsCount; i++) {
 			const paneWidget = new PaneWidget(this, panes[i]);
 			paneWidget.clicked().subscribe(this._onPaneWidgetClicked.bind(this, paneWidget), this);
@@ -781,11 +738,11 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 			if (i > 0) {
 				const paneSeparator = new PaneSeparator(this, i - 1, i);
 				this._paneSeparators.push(paneSeparator);
-				this._tableElement.insertBefore(paneSeparator.getElement(), this._timeAxisWidget.getElement());
+				this._tableElement.insertBefore(paneSeparator.getElement(), afterPanes);
 			}
 
 			// insert paneWidget
-			this._tableElement.insertBefore(paneWidget.getElement(), this._timeAxisWidget.getElement());
+			this._tableElement.insertBefore(paneWidget.getElement(), afterPanes);
 		}
 
 		for (let i = 0; i < targetPaneWidgetsCount; i++) {
@@ -798,7 +755,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 			}
 		}
 
-		this._updateTimeAxisVisibility();
+		this._updateTimeAxis();
 		this._adjustSizeImpl();
 	}
 
@@ -885,9 +842,14 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 		this._crosshairMoved.fire(() => this._getMouseEventParamsImpl(time, point, event));
 	}
 
-	private _updateTimeAxisVisibility(): void {
-		const display = this._options.timeScale.visible ? '' : 'none';
-		this._timeAxisWidget.getElement().style.display = display;
+	private _updateTimeAxis(): void {
+		const table = this._tableElement;
+		const row = this._timeAxisWidget.getElement();
+		const atTop = this._timeAxisWidget.isTop();
+		row.style.display = this._options.timeScale.visible ? '' : 'none';
+		if (row !== (atTop ? table.firstChild : table.lastChild)) {
+			table.insertBefore(row, atTop ? table.firstChild : null);
+		}
 	}
 
 	private _firstVisiblePaneWidget(): PaneWidget {
